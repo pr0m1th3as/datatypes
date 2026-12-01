@@ -148,13 +148,14 @@ call it directly. \n\
     return retval;
   }
 
-  //Initialize cell array
+  // Initialize cell array; a cell that a short line does not reach is blank,
+  // as an empty unquoted field is
   Cell C(rows, cols);
   for (int c = 0; c < cols; c++)
   {
     for (int r = 0; r < rows; r++)
     {
-      C(r,c) = "";
+      C(r,c) = octave_value (Matrix (0, 0));
     }
   }
 

@@ -53,8 +53,9 @@
 ##
 ## Spaces and tabs around an unquoted field are removed, while a quoted field
 ## keeps them; a variable name loses them in either case.  An empty variable
-## name takes the default name @qcode{VarN} of its column.  A last column that
-## is empty on every line, as a delimiter ending each line leaves, is dropped.
+## name takes the default name @qcode{VarN} of its column.  A field that a
+## short line does not reach is empty.  A last column that is empty on every
+## line, as a delimiter ending the names line or every line leaves, is dropped.
 ## A rule line directly under the variable names whose fields are three or more
 ## hyphens, optionally with a colon at either end, as in a Markdown table, is
 ## skipped; MATLAB keeps such a line as data when the data are text.
@@ -1262,6 +1263,19 @@ endfunction
 %! fn = tempname ();
 %! fid = fopen (fn, "w");
 %! fputs (fid, "a,b,\n1,2,\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.Properties.VariableNames, {'a', 'b'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A delimiter ending the names line only adds no variable
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a,b,\n1,2\n");
 %! fclose (fid);
 %! unwind_protect
 %!   t = csv2table (fn);

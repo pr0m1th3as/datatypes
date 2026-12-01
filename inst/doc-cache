@@ -5946,7 +5946,7 @@ csv2table
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 8777
+# length: 8847
 datatypes: tbl = csv2table (filename)
 datatypes: tbl = csv2table (filename, Name, Value)
 Load a CSV file into a table.
@@ -5981,8 +5981,9 @@ DatetimeType, DurationType, and HexType accordingly.
 
 Spaces and tabs around an unquoted field are removed, while a quoted field
 keeps them; a variable name loses them in either case. An empty variable
-name takes the default name VarN of its column. A last column that
-is empty on every line, as a delimiter ending each line leaves, is dropped.
+name takes the default name VarN of its column. A field that a
+short line does not reach is empty. A last column that is empty on every
+line, as a delimiter ending the names line or every line leaves, is dropped.
 A rule line directly under the variable names whose fields are three or more
 hyphens, optionally with a colon at either end, as in a Markdown table, is
 skipped; MATLAB keeps such a line as data when the data are text.
