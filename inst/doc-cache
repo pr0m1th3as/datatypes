@@ -5946,7 +5946,7 @@ csv2table
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 8263
+# length: 8777
 datatypes: tbl = csv2table (filename)
 datatypes: tbl = csv2table (filename, Name, Value)
 Load a CSV file into a table.
@@ -5979,12 +5979,20 @@ the smallest integer type that can represent all variable values. To change
 the default behavior, you need to specify the TextType,
 DatetimeType, DurationType, and HexType accordingly.
 
+Spaces and tabs around an unquoted field are removed, while a quoted field
+keeps them; a variable name loses them in either case. An empty variable
+name takes the default name VarN of its column. A last column that
+is empty on every line, as a delimiter ending each line leaves, is dropped.
+A rule line directly under the variable names whose fields are three or more
+hyphens, optionally with a colon at either end, as in a Markdown table, is
+skipped; MATLAB keeps such a line as data when the data are text.
+
 tbl = csv2table (filename, Name, Value)
 specifies optional parameters for creating the table tbl with the
 following Name-Value paired arguments.
 
 Name Value
-'NumHeaderLines' A positive integer scalar value
+'NumHeaderLines' A non-negative integer scalar value
 specifying the number of rows to omit reading from the CSV file. If the CSV
 contains the custom comment line in its first element, then the
 'NumHeaderLines' applies to the top number of rows to remove from the
@@ -18919,7 +18927,7 @@ readtable
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 3210
+# length: 3399
 datatypes: tbl = readtable (filename)
 datatypes: tbl = readtable (filename, Name, Value)
 Read a file into a table, detecting variable types automatically.
@@ -18975,6 +18983,10 @@ text in double quotes. It is the first of tab, comma, semicolon, bar and
 space that occurs equally often on every one of these lines. Failing that, it
 is the first of them other than space found on the names line, and failing
 that a comma.
+
+Spaces around an unquoted field are removed, a last column that is empty on
+every line is dropped, and a Markdown rule line under the variable names is
+skipped, as described in csv2table.
 
 An OpenDocument file written by table2ods carries the package's own
 metadata, which names and types every variable exactly and leaves the data

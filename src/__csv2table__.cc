@@ -184,6 +184,20 @@ call it directly. \n\
         {
           word.resize (word.size () - 1);
         }
+        // An unquoted field loses the spaces and tabs around it
+        if (! oinside)
+        {
+          size_t first = word.find_first_not_of (" \t");
+          if (first == string::npos)
+          {
+            word = "";
+          }
+          else
+          {
+            size_t last = word.find_last_not_of (" \t");
+            word = word.substr (first, last - first + 1);
+          }
+        }
         // Check if scalar
         const char *word_str = word.c_str ();
         char *err;

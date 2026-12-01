@@ -75,6 +75,10 @@
 ## is the first of them other than space found on the names line, and failing
 ## that a comma.
 ##
+## Spaces around an unquoted field are removed, a last column that is empty on
+## every line is dropped, and a Markdown rule line under the variable names is
+## skipped, as described in @code{csv2table}.
+##
 ## An OpenDocument file written by @code{table2ods} carries the package's own
 ## metadata, which names and types every variable exactly and leaves the data
 ## sheet without a header row.  Such a file is read by @code{ods2table}, so it
@@ -135,6 +139,11 @@ function tbl = readtable (filename, varargin)
   if (! (isnumeric (rowNamesCol) && isscalar (rowNamesCol)
          && rowNamesCol == fix (rowNamesCol) && rowNamesCol >= 0))
     error (strcat ("readtable: 'RowNamesColumn' must be a non-negative", ...
+                   " integer."));
+  endif
+  if (! (isnumeric (numHeaderLines) && isscalar (numHeaderLines)
+         && numHeaderLines == fix (numHeaderLines) && numHeaderLines >= 0))
+    error (strcat ("readtable: 'NumHeaderLines' must be a non-negative", ...
                    " integer."));
   endif
 
@@ -604,6 +613,12 @@ endfunction
 %! readtable ([tempname() '.csv'], 'VariableNamesRow', -1);
 %!error <readtable: 'RowNamesColumn' must be a non-negative integer.> ...
 %! readtable ([tempname() '.csv'], 'RowNamesColumn', 1.5);
+%!error <readtable: 'NumHeaderLines' must be a non-negative integer.> ...
+%! readtable ([tempname() '.csv'], 'NumHeaderLines', -1);
+%!error <readtable: 'NumHeaderLines' must be a non-negative integer.> ...
+%! readtable ([tempname() '.csv'], 'NumHeaderLines', 1.5);
+%!error <readtable: 'NumHeaderLines' must be a non-negative integer.> ...
+%! readtable ([tempname() '.csv'], 'NumHeaderLines', 'a');
 
 %!test
 %! fn = [tempname() '.fods'];
@@ -1149,6 +1164,21 @@ endfunction
 %!   t = readtable (file);
 %!   assert_equal (t.id, 1);
 %!   assert_equal (t.label, {'ab'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A Markdown table reads as its columns
+%!test
+%! file = [tempname() '.txt'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, '| id | label |\n|:---|------:|\n| 1 | ab |\n| 2 | cd |\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.Properties.VariableNames, {'Var1', 'id', 'label'});
+%!   assert_equal (t.id, [1; 2]);
+%!   assert_equal (t.label, {'ab'; 'cd'});
 %! unwind_protect_cleanup
 %!   unlink (file);
 %! end_unwind_protect

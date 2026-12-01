@@ -51,6 +51,14 @@
 ## @qcode{DatetimeType}, @qcode{DurationType}, and @qcode{HexType} accordingly.
 ## @end enumerate
 ##
+## Spaces and tabs around an unquoted field are removed, while a quoted field
+## keeps them; a variable name loses them in either case.  An empty variable
+## name takes the default name @qcode{VarN} of its column.  A last column that
+## is empty on every line, as a delimiter ending each line leaves, is dropped.
+## A rule line directly under the variable names whose fields are three or more
+## hyphens, optionally with a colon at either end, as in a Markdown table, is
+## skipped; MATLAB keeps such a line as data when the data are text.
+##
 ## @code{@var{tbl} = csv2table (@var{filename}, @var{Name}, @var{Value})}
 ## specifies optional parameters for creating the table @var{tbl} with the
 ## following Name-Value paired arguments.
@@ -58,7 +66,7 @@
 ## @multitable @columnfractions 0.33 0.65
 ## @headitem @var{Name} @tab @var{Value}
 ##
-## @item @qcode{'NumHeaderLines'} @tab A positive integer scalar value
+## @item @qcode{'NumHeaderLines'} @tab A non-negative integer scalar value
 ## specifying the number of rows to omit reading from the CSV file.  If the CSV
 ## contains the custom comment line in its first element, then the
 ## @qcode{'NumHeaderLines'} applies to the top number of rows to remove from the
@@ -227,6 +235,11 @@ function tbl = csv2table (name, varargin)
     error (strcat ("csv2table: 'RowNamesColumn' must be a non-negative", ...
                    " integer."));
   endif
+  if (! (isnumeric (numHeaderLines) && isscalar (numHeaderLines)
+         && numHeaderLines == fix (numHeaderLines) && numHeaderLines >= 0))
+    error (strcat ("csv2table: 'NumHeaderLines' must be a non-negative", ...
+                   " integer."));
+  endif
 
   ## The number of columns is taken from the names line, so that a header line
   ## skipped by 'NumHeaderLines' does not set it
@@ -358,6 +371,23 @@ function tbl = csv2table (name, varargin)
     C(1:numHeaderLines,:) = [];
   endif
 
+  ## A last column that is blank on every line, names included, comes from a
+  ## delimiter ending each line and holds no variable
+  blank = cellfun (@(x) isnumeric (x) && isempty (x), C);
+  if (size (C, 2) > 1 && all (blank(:,end)))
+    C(:,end) = [];
+    blank(:,end) = [];
+  endif
+
+  ## A Markdown rule line under the names, such as |---|:---:|, is not data
+  if (readVarNames && varNamesRow > 0 && size (C, 1) > varNamesRow)
+    isrule = cellfun (@(x) ischar (x) && ! isempty (regexp (x, ...
+                      '^:?-{3,}:?$', 'once')), C(varNamesRow+1,:));
+    if (any (isrule) && all (isrule | blank(varNamesRow+1,:)))
+      C(varNamesRow+1,:) = [];
+    endif
+  endif
+
   ## A leading column headed with the row-labels dimension name is what
   ## 'writetable' writes for the row names, so the header declares the column
   ## rather than the caller having to guess at it.
@@ -389,6 +419,7 @@ function tbl = csv2table (name, varargin)
     N = C(varNamesRow,:);
     isnum = cellfun ('isnumeric', N);
     N(isnum) = cellfun ('num2str', N(isnum), "UniformOutput", false);
+    N = strtrim (N);
     ## An empty name takes the default name of its column
     blank = cellfun ('isempty', N);
     N(blank) = arrayfun (@(x) sprintf ("Var%d", x), find (blank), ...
@@ -1186,6 +1217,92 @@ endfunction
 %! unwind_protect_cleanup
 %!   delete (fn);
 %! end_unwind_protect
+
+## An unquoted field loses the spaces around it
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a, b\n1, x \n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.b, {'x'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A quoted field keeps the spaces inside its quotes
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a,b\n\" x \",2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.a, {' x '});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A variable name loses the spaces around it under 'preserve' too
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "\" a \",b\n1,2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn, 'VariableNamingRule', 'preserve');
+%!   assert_equal (t.Properties.VariableNames, {'a', 'b'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A delimiter ending every line adds no variable
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a,b,\n1,2,\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.Properties.VariableNames, {'a', 'b'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A rule line under the names is not data
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "id,label\n---,:---:\n1,ab\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.id, 1);
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A rule line above text data is not data either
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "id,label\n---,---\na,b\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.id, {'a'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## Test 'NumHeaderLines' is refused unless a non-negative integer
+%!error <csv2table: 'NumHeaderLines' must be a non-negative integer.> ...
+%! csv2table (fullfile (tempname (), 'x.csv'), 'NumHeaderLines', -1);
+%!error <csv2table: 'NumHeaderLines' must be a non-negative integer.> ...
+%! csv2table (fullfile (tempname (), 'x.csv'), 'NumHeaderLines', 1.5);
+%!error <csv2table: 'NumHeaderLines' must be a non-negative integer.> ...
+%! csv2table (fullfile (tempname (), 'x.csv'), 'NumHeaderLines', [1, 2]);
 
 ## Test a multi-character 'Delimiter' is refused before the file is opened
 %!error <csv2table: 'Delimiter' must be a single character.> ...
