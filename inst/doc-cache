@@ -18919,7 +18919,7 @@ readtable
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 2598
+# length: 3210
 datatypes: tbl = readtable (filename)
 datatypes: tbl = readtable (filename, Name, Value)
 Read a file into a table, detecting variable types automatically.
@@ -18929,7 +18929,9 @@ filename (a character vector or string scalar) and returns it as a
 table. The file type is inferred from the extension:
 .txt, .csv, and .dat are read as delimited text;
 .ods and .fods are read as OpenDocument spreadsheets. Use
-the 'FileType' option to override the inferred type.
+the 'FileType' option to override the inferred type. A bare file
+name that is not in the current folder is looked up on the load path, with a
+warning that names the file read.
 
 By default the first row supplies the variable names and each column's data
 type is detected automatically (numeric, datetime, duration, or
@@ -18943,7 +18945,8 @@ variable names (default true).
 (default false).
 'Delimiter' Field delimiter for text files: a single
 character or one of 'comma', 'space', 'tab',
-'semi', 'bar' (default ',').
+'semi', 'bar'. By default it is detected, as described
+below.
 'NumHeaderLines' Number of lines to skip before the header
 (default 0).
 'TextType' 'char' or 'string' for text
@@ -18964,6 +18967,14 @@ Passing both names raises an error rather than one silently winning.
 that holds the row names (default 1), used when
 'ReadRowNames' is true. Zero is equivalent to
 'ReadRowNames', false.
+
+Without a 'Delimiter', a text file's delimiter is detected on the
+line holding the variable names, or the first line after the header lines
+when no names are read, and on up to ten nonblank lines after it, ignoring
+text in double quotes. It is the first of tab, comma, semicolon, space and
+bar that occurs equally often on every one of these lines. Failing that, it
+is the first of them other than space found on the names line, and failing
+that a comma.
 
 An OpenDocument file written by table2ods carries the package's own
 metadata, which names and types every variable exactly and leaves the data

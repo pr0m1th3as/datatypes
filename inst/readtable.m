@@ -26,7 +26,9 @@
 ## @code{table}.  The file type is inferred from the extension:
 ## @qcode{.txt}, @qcode{.csv}, and @qcode{.dat} are read as delimited text;
 ## @qcode{.ods} and @qcode{.fods} are read as OpenDocument spreadsheets.  Use
-## the @qcode{'FileType'} option to override the inferred type.
+## the @qcode{'FileType'} option to override the inferred type.  A bare file
+## name that is not in the current folder is looked up on the load path, with a
+## warning that names the file read.
 ##
 ## By default the first row supplies the variable names and each column's data
 ## type is detected automatically (numeric, @code{datetime}, @code{duration}, or
@@ -41,8 +43,8 @@
 ## (default @qcode{false}).
 ## @item @qcode{'Delimiter'} @tab Field delimiter for text files: a single
 ## character or one of @qcode{'comma'}, @qcode{'space'}, @qcode{'tab'},
-## @qcode{'semi'}, @qcode{'bar'}. The default is a comma, except that
-## tab-separated @file{.dat} and @file{.txt} files use a tab.
+## @qcode{'semi'}, @qcode{'bar'}.  By default it is detected, as described
+## below.
 ## @item @qcode{'NumHeaderLines'} @tab Number of lines to skip before the header
 ## (default @qcode{0}).
 ## @item @qcode{'TextType'} @tab @qcode{'char'} or @qcode{'string'} for text
@@ -64,6 +66,14 @@
 ## @qcode{'ReadRowNames'} is @qcode{true}.  Zero is equivalent to
 ## @qcode{'ReadRowNames'}, @qcode{false}.
 ## @end multitable
+##
+## Without a @qcode{'Delimiter'}, a text file's delimiter is detected on the
+## line holding the variable names, or the first line after the header lines
+## when no names are read, and on up to ten nonblank lines after it, ignoring
+## text in double quotes.  It is the first of tab, comma, semicolon, space and
+## bar that occurs equally often on every one of these lines.  Failing that, it
+## is the first of them other than space found on the names line, and failing
+## that a comma.
 ##
 ## An OpenDocument file written by @code{table2ods} carries the package's own
 ## metadata, which names and types every variable exactly and leaves the data
