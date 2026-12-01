@@ -228,11 +228,18 @@ function tbl = csv2table (name, varargin)
                    " integer."));
   endif
 
+  ## The number of columns is taken from the names line, so that a header line
+  ## skipped by 'NumHeaderLines' does not set it
+  namesLine = numHeaderLines + 1;
+  if (readVarNames && varNamesRow > 0)
+    namesLine = numHeaderLines + varNamesRow;
+  endif
+
   ## Check first input is a character vector or a string scalar
   if (ischar (name) && isvector (name))
-    C = __csv2table__ (name, delim);
+    C = __csv2table__ (name, delim, namesLine);
   elseif (isa (name, 'string') && isscalar (name))
-    C = __csv2table__ (char (name), delim);
+    C = __csv2table__ (char (name), delim, namesLine);
   else
     error ("csv2table: NAME must be a character vector or a string scalar.");
   endif
@@ -899,6 +906,19 @@ endfunction
 %!   assert_equal (t.Properties.VariableNames, {'A', 'B'});
 %!   assert_equal (t.A, [1; 3]);
 %!   assert_equal (t.B, [2; 4]);
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A line skipped by 'NumHeaderLines' does not set the number of columns
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "title\nA,B\n1,2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn, 'NumHeaderLines', 1);
+%!   assert_equal (t.Properties.VariableNames, {'A', 'B'});
 %! unwind_protect_cleanup
 %!   delete (fn);
 %! end_unwind_protect

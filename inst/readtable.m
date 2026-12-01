@@ -1084,6 +1084,19 @@ endfunction
 %!   unlink (file);
 %! end_unwind_protect
 
+## The delimiter is detected on the names line after 'NumHeaderLines'
+%!test
+%! file = [tempname() '.txt'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'Run 3, 19 Nov 2026\nid\tlabel\n1\tab\n');
+%!   fclose (fid);
+%!   t = readtable (file, 'NumHeaderLines', 1);
+%!   assert_equal (t.Properties.VariableNames, {'id', 'label'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
 ## A comma on the names line only does not win over a tab on every line
 %!test
 %! file = [tempname() '.txt'];

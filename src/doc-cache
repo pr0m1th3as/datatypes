@@ -42,9 +42,13 @@ __csv2table__
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 176
+# length: 340
 datatypes: C = __csv2table__ (file)
+datatypes: C = __csv2table__ (file, delim)
+datatypes: C = __csv2table__ (file, delim, line)
 Barebone function for loading a CSV file to a cell array.
+
+The number of columns is taken from line line of the file (default 1).
 
 This is a helper IO function for the csv2table function. Do NOT call it directly.
 

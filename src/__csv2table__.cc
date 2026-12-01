@@ -35,9 +35,14 @@ using namespace std;
 DEFUN_DLD (__csv2table__, args, nargout,
            "-*- texinfo -*-\n \
  @deftypefn {datatypes} {@var{C} =} __csv2table__ (@var{file})\n\
+ @deftypefnx {datatypes} {@var{C} =} __csv2table__ (@var{file}, @var{delim})\n\
+ @deftypefnx {datatypes} {@var{C} =} __csv2table__ (@var{file}, @var{delim}, \
+@var{line})\n\
 \n\
 \n\
 Barebone function for loading a CSV file to a cell array.\n\
+\n\
+The number of columns is taken from line @var{line} of the file (default 1).\n\
 \n\
 This is a helper IO function for the @qcode{csv2table} function.  Do NOT \
 call it directly. \n\
@@ -46,9 +51,9 @@ call it directly. \n\
 {
   octave_value_list retval(nargout);
   // Check input arguments
-  if (args.length() != 1 && args.length() != 2)
+  if (args.length() < 1 || args.length() > 3)
   {
-    error ("__csv2table__: one or two input arguments are required.");
+    error ("__csv2table__: one to three input arguments are required.");
   }
 
   // Get input arguments
@@ -56,7 +61,7 @@ call it directly. \n\
 
   // Optional field delimiter (a single character); defaults to a comma.
   string _sep = ",";
-  if (args.length() == 2)
+  if (args.length() >= 2)
   {
     string d = args(1).string_value();
     if (d.length() != 1)
@@ -64,6 +69,17 @@ call it directly. \n\
       error ("__csv2table__: DELIMITER must be a single character.");
     }
     _sep = d;
+  }
+
+  // Optional line to take the number of columns from; defaults to the first.
+  int count_line = 1;
+  if (args.length() == 3)
+  {
+    count_line = args(2).int_value();
+    if (count_line < 1)
+    {
+      error ("__csv2table__: LINE must be a positive integer.");
+    }
   }
 
   // Open CSV file
@@ -92,8 +108,15 @@ call it directly. \n\
   fd.clear ();
   fd.seekg (start, ios::beg);
 
-  // Get number of columns from parsing the first line
+  // Get number of columns from parsing the given line, or the last line of a
+  // shorter file
   getline (fd, line);
+  string next;
+  while (rows < count_line && getline (fd, next))
+  {
+    line = next;
+    rows++;
+  }
   for (int c = 0, len = line.length(); c <= len; c++)
   {
     if (c == len || ((line[c] == sep || line[c] == 10) && ! inside))
