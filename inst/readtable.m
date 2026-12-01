@@ -1005,7 +1005,7 @@ endfunction
 %!   rmdir (directory);
 %! end_unwind_protect
 
-## Detect tabs in a text-file header and respect an explicit delimiter.
+## A tab is detected, and a comma in quoted text does not count
 %!test
 %! file = [tempname() '.dat'];
 %! unwind_protect
@@ -1013,15 +1013,25 @@ endfunction
 %!   fprintf (fid, 'id\tlabel\n1\t"a, b"\n');
 %!   fclose (fid);
 %!   t = readtable (file);
-%!   assert (t.id, 1);
-%!   assert (t.label, {'a, b'});
-%!   assert (width (readtable (file, 'Delimiter', 'tab')), 2);
-%!   assert (width (readtable (file, 'Delimiter', 'comma')), 1);
+%!   assert_equal (t.id, 1);
+%!   assert_equal (t.label, {'a, b'});
 %! unwind_protect_cleanup
 %!   unlink (file);
 %! end_unwind_protect
 
-## A quoted tab is part of a field, not a delimiter.
+## An explicit 'Delimiter' overrides detection
+%!test
+%! file = [tempname() '.dat'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id\tlabel\n1\t"a, b"\n');
+%!   fclose (fid);
+%!   assert_equal (width (readtable (file, 'Delimiter', 'comma')), 1);
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A quoted tab is part of a field, not a delimiter
 %!test
 %! file = [tempname() '.txt'];
 %! unwind_protect
@@ -1029,13 +1039,13 @@ endfunction
 %!   fprintf (fid, '"left\tright"\n15\n');
 %!   fclose (fid);
 %!   t = readtable (file, 'VariableNamingRule', 'preserve');
-%!   assert (t.Properties.VariableNames, {sprintf('left\tright')});
-%!   assert (t.Variables, 15);
+%!   assert_equal (t.Properties.VariableNames, {sprintf("left\tright")});
+%!   assert_equal (t.Variables, 15);
 %! unwind_protect_cleanup
 %!   unlink (file);
 %! end_unwind_protect
 
-## A UTF-8 signature before a quoted header belongs to the file, not the field.
+## A UTF-8 signature before a quoted header belongs to the file, not the field
 %!test
 %! file = [tempname() '.csv'];
 %! unwind_protect
@@ -1044,8 +1054,91 @@ endfunction
 %!   fprintf (fid, '"x, units",y\n12,34\n');
 %!   fclose (fid);
 %!   t = readtable (file, 'VariableNamingRule', 'preserve');
-%!   assert (t.Properties.VariableNames, {'x, units', 'y'});
-%!   assert (t.Variables, [12, 34]);
+%!   assert_equal (t.Properties.VariableNames, {'x, units', 'y'});
+%!   assert_equal (t.Variables, [12, 34]);
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A tab is detected in a '.csv' file too
+%!test
+%! file = [tempname() '.csv'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id\tlabel\n1\tab\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.id, 1);
+%!   assert_equal (t.label, {'ab'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A comma on the names line only does not win over a tab on every line
+%!test
+%! file = [tempname() '.txt'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'name\tunits (m, s)\nx\t3\n');
+%!   fclose (fid);
+%!   t = readtable (file, 'VariableNamingRule', 'preserve');
+%!   assert_equal (t.Properties.VariableNames, {'name', 'units (m, s)'});
+%!   assert_equal (t.("units (m, s)"), 3);
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A semicolon is detected
+%!test
+%! file = [tempname() '.txt'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id;label\n1;ab\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.id, 1);
+%!   assert_equal (t.label, {'ab'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A space is detected
+%!test
+%! file = [tempname() '.dat'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id label\n1 ab\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.id, 1);
+%!   assert_equal (t.label, {'ab'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A bar is detected
+%!test
+%! file = [tempname() '.txt'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id|label\n1|ab\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.id, 1);
+%!   assert_equal (t.label, {'ab'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## Spaces in unequal numbers are not taken for the delimiter
+%!test
+%! file = [tempname() '.dat'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id label\n1   ab\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.Properties.VariableNames, {'idLabel'});
 %! unwind_protect_cleanup
 %!   unlink (file);
 %! end_unwind_protect
