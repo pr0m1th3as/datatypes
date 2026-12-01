@@ -2,7 +2,7 @@
 # name: cache
 # type: cell
 # rows: 3
-# columns: 876
+# columns: 877
 # name: <cell-element>
 # type: sq_string
 # elements: 1
@@ -19087,14 +19087,16 @@ rowfilter
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 693
+# length: 806
 datatypes: rowfilter
 Subscript into a table or timetable by a condition on its variables.
 
 A utility class that builds a condition out of comparisons written
 against variable names, and selects the rows satisfying it. The
 condition is written before the rows are looked at, so the same filter
-may be used on any table naming the same variables.
+may be used on any table naming the same variables. Its condition may
+also be read as a tree with expressionTree, to translate it into
+another language such as SQL.
 
 rf = rowfilter (tbl);
 tbl(rf.Height > 180 & rf.Age < 40, :)
@@ -19116,6 +19118,84 @@ timetable
 # elements: 1
 # length: 68
 Subscript into a table or timetable by a condition on its variables.
+
+
+
+# name: <cell-element>
+# type: sq_string
+# elements: 1
+# length: 24
+rowfilter.expressionTree
+
+
+# name: <cell-element>
+# type: sq_string
+# elements: 1
+# length: 1515
+rowfilter: tree = expressionTree (rf)
+Return the condition of a row filter as a tree.
+
+tree = expressionTree (rf) returns the condition
+that the filter rf carries as a tree of nested scalar structs,
+for code that translates a filter into another language, such as the
+WHERE clause of an SQL query. A filter with no condition
+returns [].
+
+Every node has the three fields type, left and
+right:
+
+A comparison has type '==', '!=',
+'<', '<=', '>' or '>='. Its
+left is always the name of the variable compared, and its
+right is always the value compared with, stored as given,
+whatever its class. A filter never compares two variables, so
+left names a variable even when right is text. A
+comparison written with the value first is stored mirrored:
+2 < rf.A gives the node of rf.A > 2. The row
+times of a timetable are named by its row dimension.
+
+A node of type '&' or '|' combines two
+conditions, whose nodes are its left and right.
+
+A node of type '!' negates the condition whose node is
+its left; its right is [].
+
+A condition written with ~= or ~ is stored with
+'!=' or '!'.
+
+rf = rowfilter ({'Name', 'A'});
+tree = expressionTree ('ColName' == rf.Name & rf.A != 2)
+=> tree =
+
+scalar structure containing the fields:
+
+type = &
+left =
+
+scalar structure containing the fields:
+
+type = ==
+left = Name
+right = ColName
+
+right =
+
+scalar structure containing the fields:
+
+type = !=
+left = A
+right = 2
+
+On a filter every name after a . is a variable, so the method
+is called as expressionTree (rf), never as
+rf.expressionTree.
+
+
+# name: <cell-element>
+# type: sq_string
+# elements: 1
+# length: 47
+Return the condition of a row filter as a tree.
 
 
 
@@ -19152,7 +19232,7 @@ rowfilter.rowfilter
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1121
+# length: 1313
 rowfilter: rf = rowfilter (tbl)
 rowfilter: rf = rowfilter (varNames)
 rowfilter: rf = rowfilter (src)
@@ -19177,7 +19257,12 @@ only by a filter created from the timetable itself.
 
 A filter carries no condition until one is written against it, and a
 condition is a comparison of a variable with a value, optionally
-combined with &, | and ~.
+combined with &, | and ! (or ~).
+
+Conditions cannot be combined with && or ||. Octave
+counts a filter as false under them, without an error, so
+tbl(rf.A > 1 && rf.B > 2, :) selects no rows
+at all. Use & and | instead.
 
 See also:
 timerange,

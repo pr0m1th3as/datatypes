@@ -24,7 +24,9 @@ classdef rowfilter
   ## A utility class that builds a condition out of comparisons written
   ## against variable names, and selects the rows satisfying it.  The
   ## condition is written before the rows are looked at, so the same filter
-  ## may be used on any table naming the same variables.
+  ## may be used on any table naming the same variables.  Its condition may
+  ## also be read as a tree with @code{expressionTree}, to translate it into
+  ## another language such as SQL.
   ##
   ## @example
   ## @group
@@ -46,10 +48,8 @@ classdef rowfilter
     varNames
     ## The variable a comparison is waiting for, empty once one is made
     pending
-    ## The condition, as a function of the table it will be applied to
-    condition
-    ## The condition as written, for the display
-    text
+    ## The condition as a tree, the filter's only record of it
+    expression
   endproperties
 
   methods (Hidden)
@@ -70,10 +70,11 @@ classdef rowfilter
         str = evalc ('disp (this)');
         return;
       endif
-      if (isempty (this.condition))
+      if (isempty (this.expression))
         fprintf ("  rowfilter with no constraint\n\n");
       else
-        fprintf ("  rowfilter with constraint:\n\n    %s\n\n", this.text);
+        fprintf ("  rowfilter with constraint:\n\n    %s\n\n", ...
+                 nodetext (this.expression));
       endif
       fprintf ("  VariableNames: %s\n\n", strjoin (this.varNames, ", "));
     endfunction
@@ -138,7 +139,12 @@ classdef rowfilter
     ##
     ## A filter carries no condition until one is written against it, and a
     ## condition is a comparison of a variable with a value, optionally
-    ## combined with @code{&}, @code{|} and @code{~}.
+    ## combined with @code{&}, @code{|} and @code{!} (or @code{~}).
+    ##
+    ## Conditions cannot be combined with @code{&&} or @code{||}.  Octave
+    ## counts a filter as false under them, without an error, so
+    ## @code{@var{tbl}(@var{rf}.A > 1 && @var{rf}.B > 2, :)} selects no rows
+    ## at all.  Use @code{&} and @code{|} instead.
     ##
     ## @seealso{timerange, withtol, table, timetable}
     ## @end deftypefn
@@ -186,8 +192,7 @@ classdef rowfilter
       endif
       this.varNames = names;
       this.pending = '';
-      this.condition = [];
-      this.text = '';
+      this.expression = [];
     endfunction
 
     ## -*- texinfo -*-
@@ -197,11 +202,11 @@ classdef rowfilter
     ##
     ## @end deftypefn
     function ix = rowIndices (this, tbl)
-      if (isempty (this.condition))
+      if (isempty (this.expression))
         error (strcat ("rowfilter: the filter carries no condition;", ...
                        " compare one of its variables with a value first."));
       endif
-      mask = this.condition (tbl);
+      mask = evalnode (this.expression, tbl);
       if (! (islogical (mask) && numel (mask) == height (tbl)))
         error (strcat ("rowfilter: the condition did not yield one true", ...
                        " or false value for each row."));
@@ -209,18 +214,92 @@ classdef rowfilter
       ix = find (mask(:));
     endfunction
 
+    ## -*- texinfo -*-
+    ## @deftypefn {rowfilter} {@var{tree} =} expressionTree (@var{rf})
+    ##
+    ## Return the condition of a row filter as a tree.
+    ##
+    ## @code{@var{tree} = expressionTree (@var{rf})} returns the condition
+    ## that the filter @var{rf} carries as a tree of nested scalar structs,
+    ## for code that translates a filter into another language, such as the
+    ## @code{WHERE} clause of an SQL query.  A filter with no condition
+    ## returns @code{[]}.
+    ##
+    ## Every node has the three fields @qcode{type}, @qcode{left} and
+    ## @qcode{right}:
+    ##
+    ## @itemize
+    ## @item
+    ## A comparison has @qcode{type} @qcode{'=='}, @qcode{'!='},
+    ## @qcode{'<'}, @qcode{'<='}, @qcode{'>'} or @qcode{'>='}.  Its
+    ## @qcode{left} is always the name of the variable compared, and its
+    ## @qcode{right} is always the value compared with, stored as given,
+    ## whatever its class.  A filter never compares two variables, so
+    ## @qcode{left} names a variable even when @qcode{right} is text.  A
+    ## comparison written with the value first is stored mirrored:
+    ## @code{2 < @var{rf}.A} gives the node of @code{@var{rf}.A > 2}.  The row
+    ## times of a timetable are named by its row dimension.
+    ##
+    ## @item
+    ## A node of @qcode{type} @qcode{'&'} or @qcode{'|'} combines two
+    ## conditions, whose nodes are its @qcode{left} and @qcode{right}.
+    ##
+    ## @item
+    ## A node of @qcode{type} @qcode{'!'}@: negates the condition whose node is
+    ## its @qcode{left}; its @qcode{right} is @code{[]}.
+    ## @end itemize
+    ##
+    ## A condition written with @code{~=} or @code{~} is stored with
+    ## @qcode{'!='} or @qcode{'!'}.
+    ##
+    ## @example
+    ## @group
+    ## rf = rowfilter (@{'Name', 'A'@});
+    ## tree = expressionTree ('ColName' == rf.Name & rf.A != 2)
+    ## @result{} tree =
+    ##
+    ##   scalar structure containing the fields:
+    ##
+    ##     type = &
+    ##     left =
+    ##
+    ##       scalar structure containing the fields:
+    ##
+    ##         type = ==
+    ##         left = Name
+    ##         right = ColName
+    ##
+    ##     right =
+    ##
+    ##       scalar structure containing the fields:
+    ##
+    ##         type = !=
+    ##         left = A
+    ##         right = 2
+    ## @end group
+    ## @end example
+    ##
+    ## On a filter every name after a @code{.} is a variable, so the method
+    ## is called as @code{expressionTree (@var{rf})}, never as
+    ## @code{@var{rf}.expressionTree}.
+    ##
+    ## @end deftypefn
+    function tree = expressionTree (this)
+      tree = this.expression;
+    endfunction
+
   endmethods
 
   methods (Static, Hidden)
 
-    ## Build the condition for one comparison.  Only one side may be the
-    ## filter: comparing two of them says nothing.  A value on the left is
-    ## the same condition read the other way round, so the operator is
-    ## mirrored and the condition still reads as the variable first.
+    ## Build the node for one comparison.  Only one side may be the filter:
+    ## comparing two of them says nothing.  A value on the left is the same
+    ## condition read the other way round, so the operator is mirrored and
+    ## the variable is always the node's left side.
     ##
     ## This lives in the class because the filter overloads '.', so reading
     ## its own fields is direct only inside a method.
-    function out = compare (a, b, sym, fcn, mirror)
+    function out = compare (a, b, sym, mirror)
       if (isa (a, 'rowfilter') && isa (b, 'rowfilter'))
         error (strcat ("rowfilter: '%s' compares a variable with a", ...
                        " value, not two filters."), sym);
@@ -237,30 +316,33 @@ classdef rowfilter
         error (strcat ("rowfilter: '%s' needs a variable to compare; name", ...
                        " one with '.' first."), sym);
       endif
-      name = rf.pending;
+      ## Fields are assigned one by one, since 'struct' would spread a cell
+      ## value into a struct array
+      node.type = sym;
+      if (swapped)
+        node.type = mirror;
+      endif
+      node.left = rf.pending;
+      node.right = val;
       out = rf;
       out.pending = '';
-      if (swapped)
-        out.condition = @(t) fcn (val, t.(name));
-        out.text = sprintf ("%s %s %s", name, mirror, valuestr (val));
-      else
-        out.condition = @(t) fcn (t.(name), val);
-        out.text = sprintf ("%s %s %s", name, sym, valuestr (val));
-      endif
+      out.expression = node;
     endfunction
 
-    function [rf, ca, cb] = combination (a, b, op)
+    function out = combination (a, b, op)
       if (! (isa (a, 'rowfilter') && isa (b, 'rowfilter')))
         error (strcat ("rowfilter: '%s' combines two filters."), op);
       endif
-      if (isempty (a.condition) || isempty (b.condition))
+      if (isempty (a.expression) || isempty (b.expression))
         error (strcat ("rowfilter: '%s' combines two conditions; compare a", ...
                        " variable with a value on both sides first."), op);
       endif
-      rf = a;
-      rf.varNames = unique ([a.varNames, b.varNames], 'stable');
-      ca = a.condition;
-      cb = b.condition;
+      node.type = op;
+      node.left = a.expression;
+      node.right = b.expression;
+      out = a;
+      out.varNames = unique ([a.varNames, b.varNames], 'stable');
+      out.expression = node;
     endfunction
 
   endmethods
@@ -268,55 +350,81 @@ classdef rowfilter
   methods (Hidden)
 
     function out = eq (a, b)
-      out = rowfilter.compare (a, b, '==', @eq, '==');
+      out = rowfilter.compare (a, b, '==', '==');
     endfunction
 
     function out = ne (a, b)
-      out = rowfilter.compare (a, b, '~=', @ne, '~=');
+      out = rowfilter.compare (a, b, '!=', '!=');
     endfunction
 
     function out = lt (a, b)
-      out = rowfilter.compare (a, b, '<', @lt, '>');
+      out = rowfilter.compare (a, b, '<', '>');
     endfunction
 
     function out = le (a, b)
-      out = rowfilter.compare (a, b, '<=', @le, '>=');
+      out = rowfilter.compare (a, b, '<=', '>=');
     endfunction
 
     function out = gt (a, b)
-      out = rowfilter.compare (a, b, '>', @gt, '<');
+      out = rowfilter.compare (a, b, '>', '<');
     endfunction
 
     function out = ge (a, b)
-      out = rowfilter.compare (a, b, '>=', @ge, '<=');
+      out = rowfilter.compare (a, b, '>=', '<=');
     endfunction
 
     function out = and (a, b)
-      [out, ca, cb] = rowfilter.combination (a, b, '&');
-      out.condition = @(t) ca (t) & cb (t);
-      out.text = sprintf ("(%s) & (%s)", a.text, b.text);
+      out = rowfilter.combination (a, b, '&');
     endfunction
 
     function out = or (a, b)
-      [out, ca, cb] = rowfilter.combination (a, b, '|');
-      out.condition = @(t) ca (t) | cb (t);
-      out.text = sprintf ("(%s) | (%s)", a.text, b.text);
+      out = rowfilter.combination (a, b, '|');
     endfunction
 
     function out = not (a)
-      if (isempty (a.condition))
-        error (strcat ("rowfilter: '~' needs a condition to negate;", ...
+      if (isempty (a.expression))
+        error (strcat ("rowfilter: '!' needs a condition to negate;", ...
                        " compare a variable with a value first."));
       endif
+      node.type = '!';
+      node.left = a.expression;
+      node.right = [];
       out = a;
-      ca = a.condition;
-      out.condition = @(t) ! ca (t);
-      out.text = sprintf ("~(%s)", a.text);
+      out.expression = node;
     endfunction
 
   endmethods
 
 endclassdef
+
+## The rows of table T a condition tree selects.
+function mask = evalnode (node, t)
+  switch (node.type)
+    case '&'
+      mask = evalnode (node.left, t) & evalnode (node.right, t);
+    case '|'
+      mask = evalnode (node.left, t) | evalnode (node.right, t);
+    case '!'
+      mask = ! evalnode (node.left, t);
+    otherwise
+      fcns = {@eq, @ne, @lt, @le, @gt, @ge};
+      fcn = fcns{strcmp ({'==', '!=', '<', '<=', '>', '>='}, node.type)};
+      mask = fcn (t.(node.left), node.right);
+  endswitch
+endfunction
+
+## A condition tree as text, for the display.
+function s = nodetext (node)
+  switch (node.type)
+    case {'&', '|'}
+      s = sprintf ("(%s) %s (%s)", nodetext (node.left), node.type, ...
+                   nodetext (node.right));
+    case '!'
+      s = sprintf ("!(%s)", nodetext (node.left));
+    otherwise
+      s = sprintf ("%s %s %s", node.left, node.type, valuestr (node.right));
+  endswitch
+endfunction
 
 ## A compared-against value as text, for the display.
 function s = valuestr (val)
@@ -424,6 +532,106 @@ endfunction
 %! assert_equal (class (rowfilter (T).A), 'rowfilter');
 %! assert_equal (class (rowfilter (T).A > 2), 'rowfilter');
 
+## Test a comparison is a node of its variable and its value
+%!test
+%! rf = rowfilter ({'A'});
+%! assert_equal (expressionTree (rf.A > 2), ...
+%!               struct ('type', '>', 'left', 'A', 'right', 2));
+
+## Test a comparison written with the value first is stored mirrored
+%!test
+%! rf = rowfilter ({'A'});
+%! assert_equal (expressionTree (2 < rf.A), ...
+%!               struct ('type', '>', 'left', 'A', 'right', 2));
+
+## Test a text value stays on the right of the variable it is compared with
+%!test
+%! rf = rowfilter ({'Name'});
+%! assert_equal (expressionTree ('ColName' == rf.Name), ...
+%!               struct ('type', '==', 'left', 'Name', 'right', 'ColName'));
+
+## Test an inequality written with '~=' is stored as '!='
+%!test
+%! rf = rowfilter ({'A'});
+%! assert_equal (expressionTree (rf.A ~= 2), ...
+%!               struct ('type', '!=', 'left', 'A', 'right', 2));
+
+## Test a cell value is stored whole
+%!test
+%! rf = rowfilter ({'S'});
+%! node.type = '==';
+%! node.left = 'S';
+%! node.right = {'a', 'b'};
+%! assert_equal (expressionTree (rf.S == {'a', 'b'}), node);
+
+## Test a timetable's row times are compared under the row dimension name
+%!test
+%! tv = datetime (2024, 1, 1) + hours (0:5)';
+%! V = timetable (tv, (1:6)', 'VariableNames', {'A'});
+%! assert_equal (expressionTree (rowfilter (V).tv > tv(3)), ...
+%!               struct ('type', '>', 'left', 'tv', 'right', tv(3)));
+
+## Test '&' is a node of the two conditions it combines
+%!test
+%! rf = rowfilter ({'A', 'B'});
+%! above = struct ('type', '>', 'left', 'A', 'right', 2);
+%! below = struct ('type', '<', 'left', 'B', 'right', 5);
+%! assert_equal (expressionTree (rf.A > 2 & rf.B < 5), ...
+%!               struct ('type', '&', 'left', above, 'right', below));
+
+## Test '|' is a node of the two conditions it combines
+%!test
+%! rf = rowfilter ({'A', 'B'});
+%! above = struct ('type', '>', 'left', 'A', 'right', 2);
+%! below = struct ('type', '<', 'left', 'B', 'right', 5);
+%! assert_equal (expressionTree (rf.A > 2 | rf.B < 5), ...
+%!               struct ('type', '|', 'left', above, 'right', below));
+
+## Test '!' is a node of the condition it negates, with no right side
+%!test
+%! rf = rowfilter ({'A'});
+%! above = struct ('type', '>', 'left', 'A', 'right', 2);
+%! assert_equal (expressionTree (! (rf.A > 2)), ...
+%!               struct ('type', '!', 'left', above, 'right', []));
+
+## Test a negation written with '~' is stored as '!'
+%!test
+%! rf = rowfilter ({'A'});
+%! above = struct ('type', '>', 'left', 'A', 'right', 2);
+%! assert_equal (expressionTree (~ (rf.A > 2)), ...
+%!               struct ('type', '!', 'left', above, 'right', []));
+
+## Test a chain of '&' nests to the left
+%!test
+%! rf = rowfilter ({'A', 'B', 'C'});
+%! a = struct ('type', '>', 'left', 'A', 'right', 1);
+%! b = struct ('type', '>', 'left', 'B', 'right', 2);
+%! c = struct ('type', '>', 'left', 'C', 'right', 3);
+%! ab = struct ('type', '&', 'left', a, 'right', b);
+%! assert_equal (expressionTree (rf.A > 1 & rf.B > 2 & rf.C > 3), ...
+%!               struct ('type', '&', 'left', ab, 'right', c));
+
+## Test nested conditions are nested nodes
+%!test
+%! rf = rowfilter ({'A', 'B'});
+%! above = struct ('type', '>', 'left', 'A', 'right', 2);
+%! below = struct ('type', '<', 'left', 'B', 'right', 5);
+%! equal = struct ('type', '==', 'left', 'A', 'right', 4);
+%! inner = struct ('type', '&', 'left', above, 'right', below);
+%! negated = struct ('type', '!', 'left', equal, 'right', []);
+%! assert_equal (expressionTree ((rf.A > 2 & rf.B < 5) | ! (rf.A == 4)), ...
+%!               struct ('type', '|', 'left', inner, 'right', negated));
+
+## Test a filter with no condition has no tree
+%!test
+%! assert_equal (expressionTree (rowfilter ({'A'})), []);
+
+## Test a filter selects the rows its tree describes
+%!test
+%! T = table ((1:6)', (6:-1:1)', 'VariableNames', {'A', 'B'});
+%! rf = rowfilter (T);
+%! assert_equal (T((rf.A > 2 & rf.B < 3) | ! (rf.A ~= 1), :).A, [1; 5; 6]);
+
 %!error <rowfilter: no variable named 'Nope' to filter on; use one of: A> ...
 %! rowfilter (table ((1:3)', 'VariableNames', {'A'})).Nope;
 %!error <rowfilter: input must be a table, a timetable, a list of variable names, or a scalar struct or object with 'VariableNames'.> ...
@@ -464,8 +672,8 @@ endfunction
 %! rf = rowfilter (table ((1:3)', 'VariableNames', {'A'})); rf.A == rf.A;
 %!error <rowfilter: '&' combines two conditions; compare a variable with a value on both sides first.> ...
 %! rf = rowfilter (table ((1:3)', 'VariableNames', {'A'})); rf.A & rf.A;
-%!error <rowfilter: '~' needs a condition to negate; compare a variable with a value first.> ...
-%! ~ rowfilter (table ((1:3)', 'VariableNames', {'A'}));
+%!error <rowfilter: '!' needs a condition to negate; compare a variable with a value first.> ...
+%! ! rowfilter (table ((1:3)', 'VariableNames', {'A'}));
 %!error <rowfilter: the filter carries no condition; compare one of its variables with a value first.> ...
 %! T = table ((1:3)', 'VariableNames', {'A'}); T(rowfilter (T), :);
 %!error <rowfilter.subsref: only '.' indexing is supported.> ...
