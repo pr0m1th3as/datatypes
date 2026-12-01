@@ -115,6 +115,7 @@ classdef rowfilter
     ## -*- texinfo -*-
     ## @deftypefn  {rowfilter} {@var{rf} =} rowfilter (@var{tbl})
     ## @deftypefnx {rowfilter} {@var{rf} =} rowfilter (@var{varNames})
+    ## @deftypefnx {rowfilter} {@var{rf} =} rowfilter (@var{src})
     ##
     ## Create a row filter.
     ##
@@ -126,6 +127,14 @@ classdef rowfilter
     ## @code{@var{rf} = rowfilter (@var{varNames})} creates one against the
     ## named variables without a table to take them from, so that a filter
     ## may be written before the data it will be applied to exists.
+    ##
+    ## @code{@var{rf} = rowfilter (@var{src})} takes the names from the
+    ## @qcode{VariableNames} field of a scalar struct @var{src}, or from the
+    ## public @qcode{VariableNames} property of an object @var{src}, such as the
+    ## @code{Properties} of a table.  MATLAB takes them the same way from its
+    ## @code{ParquetInfo} and @code{ParquetDatastore} objects; here any struct
+    ## or object holding variable names will do.  Row times may be filtered on
+    ## only by a filter created from the timetable itself.
     ##
     ## A filter carries no condition until one is written against it, and a
     ## condition is a comparison of a variable with a value, optionally
@@ -144,15 +153,36 @@ classdef rowfilter
         if (istimetable (arg))
           names = [props.DimensionNames(1), names];
         endif
-      elseif (ischar (arg) || iscellstr (arg) || isa (arg, 'string'))
-        names = cellstr (arg);
+      else
+        names = arg;
+        if ((isstruct (arg) && isscalar (arg) && isfield (arg, 'VariableNames'))
+            || (isobject (arg) && isprop (arg, 'VariableNames')))
+          ## 'isprop' reports a property that cannot be read from here
+          if (isobject (arg))
+            mc = metaclass (arg);
+            plist = mc.PropertyList;
+            k = find (cellfun (@(p) strcmp (p.Name, 'VariableNames'), ...
+                               plist), 1);
+            if (! strcmp (plist{k}.GetAccess, 'public'))
+              error (strcat ("rowfilter: the 'VariableNames' property of", ...
+                             " class '%s' is not public."), class (arg));
+            endif
+          endif
+          names = arg.VariableNames;
+          if (! (ischar (names) || iscellstr (names) || isa (names, 'string')))
+            error (strcat ("rowfilter: 'VariableNames' must be a list of", ...
+                           " variable names."));
+          endif
+        elseif (! (ischar (arg) || iscellstr (arg) || isa (arg, 'string')))
+          error (strcat ("rowfilter: input must be a table, a timetable, a", ...
+                         " list of variable names, or a scalar struct or", ...
+                         " object with 'VariableNames'."));
+        endif
+        names = cellstr (names);
         names = names(:)';
         if (any (cellfun (@isempty, names)))
           error ("rowfilter: variable names must be nonempty.");
         endif
-      else
-        error (strcat ("rowfilter: input must be a table, a timetable, or", ...
-                       " a list of variable names."));
       endif
       this.varNames = names;
       this.pending = '';
@@ -339,7 +369,53 @@ endfunction
 %! T = table ((1:6)', 'VariableNames', {'A'});
 %! rf = rowfilter ({'A'});
 %! assert_equal (T(rf.A > 4, :).A, [5; 6]);
-%! assert_equal (class (rowfilter (["A" "G"])), 'rowfilter');
+
+## Test a filter built from a string array of names
+%!test
+%! T = table ((1:6)', (6:-1:1)', 'VariableNames', {'A', 'G'});
+%! rf = rowfilter (string ({'A', 'G'}));
+%! assert_equal (T(rf.G > 4, :).A, [1; 2]);
+
+## Test a filter takes its names from a string array in 'VariableNames'
+%!test
+%! T = table ((1:6)', (6:-1:1)', 'VariableNames', {'A', 'G'});
+%! rf = rowfilter (struct ('VariableNames', string ({'A', 'G'})));
+%! assert_equal (T(rf.G > 4, :).A, [1; 2]);
+
+## Test a filter takes its names from a struct's 'VariableNames' field
+%!test
+%! T = table ((1:6)', 'VariableNames', {'A'});
+%! rf = rowfilter (struct ('VariableNames', {{'A'}}));
+%! assert_equal (T(rf.A > 4, :).A, [5; 6]);
+
+## Test a filter takes its names from an object's 'VariableNames' property
+%!test
+%! T = table ((1:6)', 'VariableNames', {'A'});
+%! rf = rowfilter (T.Properties);
+%! assert_equal (T(rf.A > 4, :).A, [5; 6]);
+
+## Test a hidden 'VariableNames' property is public, so it is read
+%!test
+%! fixdir = tempname ();
+%! mkdir (fixdir);
+%! fixfile = fullfile (fixdir, 'rowfilterHiddenNames.m');
+%! fid = fopen (fixfile, 'w');
+%! fputs (fid, sprintf (["classdef rowfilterHiddenNames\n", ...
+%!                       "  properties (Hidden)\n", ...
+%!                       "    VariableNames = {'A'};\n", ...
+%!                       "  endproperties\n", ...
+%!                       "endclassdef\n"]));
+%! fclose (fid);
+%! addpath (fixdir);
+%! unwind_protect
+%!   T = table ((1:6)', 'VariableNames', {'A'});
+%!   rf = rowfilter (rowfilterHiddenNames ());
+%!   assert_equal (T(rf.A > 4, :).A, [5; 6]);
+%! unwind_protect_cleanup
+%!   rmpath (fixdir);
+%!   delete (fixfile);
+%!   rmdir (fixdir);
+%! end_unwind_protect
 
 ## Test a partly written filter is still a filter
 %!test
@@ -350,8 +426,35 @@ endfunction
 
 %!error <rowfilter: no variable named 'Nope' to filter on; use one of: A> ...
 %! rowfilter (table ((1:3)', 'VariableNames', {'A'})).Nope;
-%!error <rowfilter: input must be a table, a timetable, or a list of variable names.> ...
+%!error <rowfilter: input must be a table, a timetable, a list of variable names, or a scalar struct or object with 'VariableNames'.> ...
 %! rowfilter (5);
+%!error <rowfilter: input must be a table, a timetable, a list of variable names, or a scalar struct or object with 'VariableNames'.> ...
+%! rowfilter (struct ('Names', {{'A'}}));
+%!error <rowfilter: input must be a table, a timetable, a list of variable names, or a scalar struct or object with 'VariableNames'.> ...
+%! rowfilter (struct ('VariableNames', {{'A'}, {'G'}}));
+%!error <rowfilter: the 'VariableNames' property of class 'rowfilterPrivNames' is not public.> ...
+%! fixdir = tempname ();
+%! mkdir (fixdir);
+%! fixfile = fullfile (fixdir, 'rowfilterPrivNames.m');
+%! fid = fopen (fixfile, 'w');
+%! fputs (fid, sprintf (["classdef rowfilterPrivNames\n", ...
+%!                       "  properties (Access = private)\n", ...
+%!                       "    VariableNames = {'A'};\n", ...
+%!                       "  endproperties\n", ...
+%!                       "endclassdef\n"]));
+%! fclose (fid);
+%! addpath (fixdir);
+%! unwind_protect
+%!   rowfilter (rowfilterPrivNames ());
+%! unwind_protect_cleanup
+%!   rmpath (fixdir);
+%!   delete (fixfile);
+%!   rmdir (fixdir);
+%! end_unwind_protect
+%!error <rowfilter: 'VariableNames' must be a list of variable names.> ...
+%! rowfilter (struct ('VariableNames', 5));
+%!error <rowfilter: variable names must be nonempty.> ...
+%! rowfilter (struct ('VariableNames', {{'A', ''}}));
 %!error <rowfilter: variable names must be nonempty.> rowfilter ({''});
 ## The message of a comparison naming no variable, tested through '==' since
 ## a '%!error' pattern ends at the first '>' and cannot carry one.

@@ -19152,9 +19152,10 @@ rowfilter.rowfilter
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 682
+# length: 1121
 rowfilter: rf = rowfilter (tbl)
 rowfilter: rf = rowfilter (varNames)
+rowfilter: rf = rowfilter (src)
 Create a row filter.
 
 rf = rowfilter (tbl) creates a filter that may be
@@ -19165,6 +19166,14 @@ of the row dimension.
 rf = rowfilter (varNames) creates one against the
 named variables without a table to take them from, so that a filter
 may be written before the data it will be applied to exists.
+
+rf = rowfilter (src) takes the names from the
+VariableNames field of a scalar struct src, or from the
+public VariableNames property of an object src, such as the
+Properties of a table. MATLAB takes them the same way from its
+ParquetInfo and ParquetDatastore objects; here any struct
+or object holding variable names will do. Row times may be filtered on
+only by a filter created from the timetable itself.
 
 A filter carries no condition until one is written against it, and a
 condition is a comparison of a variable with a value, optionally
