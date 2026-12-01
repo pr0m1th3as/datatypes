@@ -18971,8 +18971,8 @@ that holds the row names (default 1), used when
 Without a 'Delimiter', a text file's delimiter is detected on the
 line holding the variable names, or the first line after the header lines
 when no names are read, and on up to ten nonblank lines after it, ignoring
-text in double quotes. It is the first of tab, comma, semicolon, space and
-bar that occurs equally often on every one of these lines. Failing that, it
+text in double quotes. It is the first of tab, comma, semicolon, bar and
+space that occurs equally often on every one of these lines. Failing that, it
 is the first of them other than space found on the names line, and failing
 that a comma.
 

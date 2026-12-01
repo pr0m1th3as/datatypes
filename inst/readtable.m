@@ -70,8 +70,8 @@
 ## Without a @qcode{'Delimiter'}, a text file's delimiter is detected on the
 ## line holding the variable names, or the first line after the header lines
 ## when no names are read, and on up to ten nonblank lines after it, ignoring
-## text in double quotes.  It is the first of tab, comma, semicolon, space and
-## bar that occurs equally often on every one of these lines.  Failing that, it
+## text in double quotes.  It is the first of tab, comma, semicolon, bar and
+## space that occurs equally often on every one of these lines.  Failing that, it
 ## is the first of them other than space found on the names line, and failing
 ## that a comma.
 ##
@@ -223,7 +223,7 @@ endfunction
 
 ## Choose a text file's delimiter from its names line and up to ten nonblank
 ## lines after it, quoted text removed: the first of tab, comma, semicolon,
-## space and bar found equally often on every line, else the first found on the
+## bar and space found equally often on every line, else the first found on the
 ## names line other than space, else a comma.
 function d = default_delimiter (file, namesLine)
   d = ',';
@@ -245,14 +245,14 @@ function d = default_delimiter (file, namesLine)
   if (isempty (lines))
     return;
   endif
-  delims = {"\t", ',', ';', ' ', '|'};
+  delims = {"\t", ',', ';', '|', ' '};
   counts = zeros (numel (lines), numel (delims));
   for c = 1:numel (delims)
     counts(:,c) = cellfun (@(s) sum (s == delims{c}), lines);
   endfor
   found = counts(1,:) > 0;
   equal = found & all (counts == counts(1,:), 1);
-  found(4) = false;
+  found(5) = false;
   if (any (equal))
     d = delims{find (equal, 1)};
   elseif (any (found))
@@ -1136,6 +1136,19 @@ endfunction
 %!   t = readtable (file);
 %!   assert_equal (t.id, 1);
 %!   assert_equal (t.label, {'ab'});
+%! unwind_protect_cleanup
+%!   unlink (file);
+%! end_unwind_protect
+
+## A bar wins over spaces found equally often
+%!test
+%! file = [tempname() '.txt'];
+%! unwind_protect
+%!   fid = fopen (file, 'wt');
+%!   fprintf (fid, 'id | label\n1 | ab\n');
+%!   fclose (fid);
+%!   t = readtable (file);
+%!   assert_equal (t.Properties.VariableNames, {'id', 'label'});
 %! unwind_protect_cleanup
 %!   unlink (file);
 %! end_unwind_protect
