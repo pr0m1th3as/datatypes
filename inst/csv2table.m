@@ -568,7 +568,13 @@ function varValue = cell2auto (C, textType, datetimeType, durationTypes, ...
   ## that were read as int64/uint64 to avoid double precision loss.
   if (all (cellfun ('isnumeric', C)))
     if (all (cellfun (@(x) isa (x, 'double'), C)))
+      C(idx) = {NaN};
       varValue = cell2mat (C);
+    elseif (any (idx))
+      warning (strcat ("csv2table: large integers in a column with blank", ...
+                       " fields are read as double and may lose precision."));
+      C(idx) = {NaN};
+      varValue = cellfun (@double, C);
     elseif (any (cellfun (@(x) isa (x, 'int64'), C)))
       ## a negative large integer present
       varValue = cellfun (@(x) int64 (x), C);
@@ -1119,6 +1125,44 @@ endfunction
 %! unwind_protect
 %!   t = csv2table (fn, 'VariableNamingRule', 'preserve');
 %!   assert_equal (t.Properties.VariableNames, {'Var1', 'b'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A blank field in a numeric column reads as NaN
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a,b\n1,1\n,2\n3,3\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.a, [1; NaN; 3]);
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A column of blank fields reads as NaN
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a,b\n,1\n,2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.a, [NaN; NaN]);
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## A blank field beside a large integer makes the column double
+%!warning <csv2table: large integers in a column with blank fields are read as double and may lose precision.>
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, "a,b\n12345678901234567,1\n,2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   csv2table (fn);
 %! unwind_protect_cleanup
 %!   delete (fn);
 %! end_unwind_protect
