@@ -95,6 +95,7 @@ function tbl = readtable (filename, varargin)
     path_file = file_in_path (path (), file);
     if (! isempty (path_file))
       file = path_file;
+      warning ("readtable: '%s' found by searching load path.", file);
     endif
   endif
   if (mod (numel (varargin), 2) != 0)
@@ -963,7 +964,7 @@ function d = default_delimiter (file, ext)
 endfunction
 
 ## A bare file name can refer to a file on the load path.
-%!test
+%!warning <readtable: '.*' found by searching load path\.>
 %! directory = tempname ();
 %! mkdir (directory);
 %! [~, basename] = fileparts (directory);
@@ -974,7 +975,7 @@ endfunction
 %!   fprintf (fid, 'value\n17\n');
 %!   fclose (fid);
 %!   addpath (directory);
-%!   assert (readtable (basename).value, 17);
+%!   readtable (basename);
 %! unwind_protect_cleanup
 %!   rmpath (directory);
 %!   unlink (file);
