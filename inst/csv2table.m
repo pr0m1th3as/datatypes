@@ -382,6 +382,10 @@ function tbl = csv2table (name, varargin)
     N = C(varNamesRow,:);
     isnum = cellfun ('isnumeric', N);
     N(isnum) = cellfun ('num2str', N(isnum), "UniformOutput", false);
+    ## An empty name takes the default name of its column
+    blank = cellfun ('isempty', N);
+    N(blank) = arrayfun (@(x) sprintf ("Var%d", x), find (blank), ...
+                         "UniformOutput", false);
     ## Force to valid variable names
     if (strcmpi (varNamingRule, 'modify'))
       N = matlab.lang.makeValidName (N);
@@ -1089,6 +1093,32 @@ endfunction
 %! unwind_protect
 %!   t = csv2table (fn, 'ReadRowNames', false, 'HexType', 'auto');
 %!   assert_equal (t.h, uint8 ([255; 10]));
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## An empty variable name takes the default name of its column
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, ",b\n1,2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn);
+%!   assert_equal (t.Properties.VariableNames, {'Var1', 'b'});
+%! unwind_protect_cleanup
+%!   delete (fn);
+%! end_unwind_protect
+
+## An empty variable name takes the default name under 'preserve' too
+%!test
+%! fn = tempname ();
+%! fid = fopen (fn, "w");
+%! fputs (fid, ",b\n1,2\n");
+%! fclose (fid);
+%! unwind_protect
+%!   t = csv2table (fn, 'VariableNamingRule', 'preserve');
+%!   assert_equal (t.Properties.VariableNames, {'Var1', 'b'});
 %! unwind_protect_cleanup
 %!   delete (fn);
 %! end_unwind_protect
