@@ -156,7 +156,11 @@ function tbl = readtable (filename, varargin)
 
   if (strcmpi (fileType, 'text') && isnumeric (delim) && isempty (delim) ...
       && ! any (strcmpi (varargin(1:2:end), 'Delimiter')))
-    delim = default_delimiter (file, ext);
+    namesLine = numHeaderLines + 1;
+    if (readVarNames && varNamesRow > 0)
+      namesLine = numHeaderLines + varNamesRow;
+    endif
+    delim = default_delimiter (file, namesLine);
   endif
 
   switch (lower (fileType))
@@ -205,6 +209,45 @@ function d = resolve_delimiter (delim)
         error ("readtable: unsupported 'Delimiter' value '%s'.", delim);
       endif
   endswitch
+endfunction
+
+## Choose a text file's delimiter from its names line and up to ten nonblank
+## lines after it, quoted text removed: the first of tab, comma, semicolon,
+## space and bar found equally often on every line, else the first found on the
+## names line other than space, else a comma.
+function d = default_delimiter (file, namesLine)
+  d = ',';
+  fid = fopen (file, 'rt');
+  if (fid < 0)
+    return;
+  endif
+  lines = {};
+  k = 0;
+  txt = fgetl (fid);
+  while (ischar (txt) && numel (lines) < 11)
+    k++;
+    if (k >= namesLine && ! isempty (txt))
+      lines{end+1} = regexprep (txt, '"(?:[^"]|"")*"', '');
+    endif
+    txt = fgetl (fid);
+  endwhile
+  fclose (fid);
+  if (isempty (lines))
+    return;
+  endif
+  delims = {"\t", ',', ';', ' ', '|'};
+  counts = zeros (numel (lines), numel (delims));
+  for c = 1:numel (delims)
+    counts(:,c) = cellfun (@(s) sum (s == delims{c}), lines);
+  endfor
+  found = counts(1,:) > 0;
+  equal = found & all (counts == counts(1,:), 1);
+  found(4) = false;
+  if (any (equal))
+    d = delims{find (equal, 1)};
+  elseif (any (found))
+    d = delims{find (found, 1)};
+  endif
 endfunction
 
 ## Read an OpenDocument spreadsheet as a plain sheet: variable names from the
@@ -942,26 +985,6 @@ endfunction
 %! readtable ('x.csv', 'Delimiter', 42)
 %!error <readtable: unsupported 'Delimiter' value 'nope'.> ...
 %! readtable ('x.csv', 'Delimiter', 'nope')
-
-## Recognize a tab-separated header without counting tabs inside quotes.
-function d = default_delimiter (file, ext)
-  d = ',';
-  if (! any (strcmpi (ext, {'.dat', '.txt'})))
-    return;
-  endif
-  fid = fopen (file, 'rt');
-  if (fid < 0)
-    return;
-  endif
-  close_file = onCleanup (@() fclose (fid));
-  header = fgetl (fid);
-  if (ischar (header))
-    header = regexprep (header, '"(?:[^"]|"")*"', '');
-    if (any (header == char (9)) && ! any (header == ','))
-      d = char (9);
-    endif
-  endif
-endfunction
 
 ## A bare file name can refer to a file on the load path.
 %!warning <readtable: '.*' found by searching load path\.>
