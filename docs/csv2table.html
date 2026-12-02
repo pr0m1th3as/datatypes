@@ -473,6 +473,15 @@
  <code>DatetimeType</code>, <code>DurationType</code>, and <code>HexType</code> accordingly.
 </li></ol>
 
+<p> Spaces and tabs around an unquoted field are removed, while a quoted field
+ keeps them; a variable name loses them in either case.  An empty variable
+ name takes the default name <code>VarN</code> of its column.  A field that a
+ short line does not reach is empty.  A last column that is empty on every
+ line, as a delimiter ending the names line or every line leaves, is dropped.
+ A rule line directly under the variable names whose fields are three or more
+ hyphens, optionally with a colon at either end, as in a Markdown table, is
+ skipped; MATLAB keeps such a line as data when the data are text.
+</p>
 <p> <code><var>tbl</var> = csv2table (<var>filename</var>, <var>Name</var>, <var>Value</var>)</code>
  specifies optional parameters for creating the table <var>tbl</var> with the
  following Name-Value paired arguments.
@@ -480,7 +489,7 @@
 <div class="table-responsive">
 <table class="table table-striped table-bordered table-sm">
 <thead class="table-primary"><tr><th width="33%"><var>Name</var></th><th width="65%"><var>Value</var></th></tr></thead>
-<tr><td width="33%"><code>'NumHeaderLines'</code></td><td width="65%">A positive integer scalar value
+<tr><td width="33%"><code>'NumHeaderLines'</code></td><td width="65%">A non-negative integer scalar value
  specifying the number of rows to omit reading from the CSV file.  If the CSV
  contains the custom comment line in its first element, then the
  <code>'NumHeaderLines'</code> applies to the top number of rows to remove from the
@@ -593,7 +602,7 @@
   <a href="table.html">table</a>
 </p>
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/ff4f2c5/inst/csv2table.m">csv2table</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/367407d/inst/csv2table.m">csv2table</a>
 </p>
 </div>
         <div class="card rounded my-4">

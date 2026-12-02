@@ -445,7 +445,9 @@
 <p> A utility class that builds a condition out of comparisons written
  against variable names, and selects the rows satisfying it.  The
  condition is written before the rows are looked at, so the same filter
- may be used on any table naming the same variables.
+ may be used on any table naming the same variables.  Its condition may
+ also be read as a tree with <code>expressionTree</code>, to translate it into
+ another language such as SQL.
 </p>
 <table><tr><td>&nbsp;</td><td><pre class="example"> rf = rowfilter (tbl);
  tbl(rf.Height &gt; 180 &amp; rf.Age &lt; 40, :)
@@ -463,7 +465,7 @@
   <a href="timetable.html">timetable</a>
 </p>
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/ff4f2c5/inst/rowfilter.m">rowfilter</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/367407d/inst/rowfilter.m">rowfilter</a>
 </p>
 </div>
         <p class="lead my-3">The <code>rowfilter</code> class offers the following public methods:</p>
@@ -487,7 +489,8 @@ Create a row filter.
           <div class="collapse multi-collapse" id="rowfilter_rowfilter">
             <div class="border-bottom py-2">
 <p class="h5 fs"><code>rowfilter: <var>rf</var> = <b>rowfilter</b> (<var>tbl</var>)</code></p>
-<p class="h5 fs fs-last"><code>rowfilter: <var>rf</var> = <b>rowfilter</b> (<var>varNames</var>)</code></p>
+<p class="h5 fs"><code>rowfilter: <var>rf</var> = <b>rowfilter</b> (<var>varNames</var>)</code></p>
+<p class="h5 fs fs-last"><code>rowfilter: <var>rf</var> = <b>rowfilter</b> (<var>src</var>)</code></p>
 <p> </p>
 <p> <code><var>rf</var> = rowfilter (<var>tbl</var>)</code> creates a filter that may be
  written against the variables of <var>tbl</var>, a table or a timetable.
@@ -498,9 +501,22 @@ Create a row filter.
  named variables without a table to take them from, so that a filter
  may be written before the data it will be applied to exists.
 </p>
+<p> <code><var>rf</var> = rowfilter (<var>src</var>)</code> takes the names from the
+ <code>VariableNames</code> field of a scalar struct <var>src</var>, or from the
+ public <code>VariableNames</code> property of an object <var>src</var>, such as the
+ <code>Properties</code> of a table.  MATLAB takes them the same way from its
+ <code>ParquetInfo</code> and <code>ParquetDatastore</code> objects; here any struct
+ or object holding variable names will do.  Row times may be filtered on
+ only by a filter created from the timetable itself.
+</p>
 <p> A filter carries no condition until one is written against it, and a
  condition is a comparison of a variable with a value, optionally
- combined with <code>&amp;</code>, <code>|</code> and <code>~</code>.
+ combined with <code>&amp;</code>, <code>|</code> and <code>!</code> (or <code>~</code>).
+</p>
+<p> Conditions cannot be combined with <code>&amp;&amp;</code> or <code>||</code>.  Octave
+ counts a filter as false under them, without an error, so
+ <code><var>tbl</var>(<var>rf</var>.A &gt; 1 &amp;&amp; <var>rf</var>.B &gt; 2, :)</code> selects no rows
+ at all.  Use <code>&amp;</code> and <code>|</code> instead.
 </p>
 <p> <strong>See also: </strong>
   <a href="timerange.html">timerange</a>, 
@@ -534,6 +550,91 @@ Return the positions of the rows of <var>tbl</var> the filter selects.
             <div class="border-bottom py-2">
 <p class="h5 fs fs-last"><code>rowfilter: <var>ix</var> = <b>rowIndices</b> (<var>rf</var>, <var>tbl</var>)</code></p>
 <p> </p>
+
+
+            </div>
+          </div>
+        </div>
+
+        <div class="container-xl my-1">
+          <div class="row">
+            <button class="btn btn-light btn-sm w-100 text-start" type="button"
+              data-bs-toggle="collapse" data-bs-target="#rowfilter_expressionTree"
+              aria-expanded="false" aria-controls="rowfilter_expressionTree">
+              <div class="row align-items-center">
+                <div class="col-4">
+                  <h4 class="d-inline-block mr-4">
+                    <b><code>expressionTree</code></b>
+                  </h4>
+                </div>
+                <div class="col-8">
+Return the condition of a row filter as a tree.
+                </div>
+              </div>
+          </div>
+          <div class="collapse multi-collapse" id="rowfilter_expressionTree">
+            <div class="border-bottom py-2">
+<p class="h5 fs fs-last"><code>rowfilter: <var>tree</var> = <b>expressionTree</b> (<var>rf</var>)</code></p>
+<p> </p>
+<p> <code><var>tree</var> = expressionTree (<var>rf</var>)</code> returns the condition
+ that the filter <var>rf</var> carries as a tree of nested scalar structs,
+ for code that translates a filter into another language, such as the
+ <code>WHERE</code> clause of an SQL query.  A filter with no condition
+ returns <code>[]</code>.
+</p>
+<p> Every node has the three fields <code>type</code>, <code>left</code> and
+ <code>right</code>:
+</p>
+<ul>
+<li>
+ A comparison has <code>type</code> <code>'=='</code>, <code>'!='</code>,
+ <code>'&lt;'</code>, <code>'&lt;='</code>, <code>'&gt;'</code> or <code>'&gt;='</code>.  Its
+ <code>left</code> is always the name of the variable compared, and its
+ <code>right</code> is always the value compared with, stored as given,
+ whatever its class.  A filter never compares two variables, so
+ <code>left</code> names a variable even when <code>right</code> is text.  A
+ comparison written with the value first is stored mirrored:
+ <code>2 &lt; <var>rf</var>.A</code> gives the node of <code><var>rf</var>.A &gt; 2</code>.  The row
+ times of a timetable are named by its row dimension.
+</li><li>
+ A node of <code>type</code> <code>'&amp;'</code> or <code>'|'</code> combines two
+ conditions, whose nodes are its <code>left</code> and <code>right</code>.
+</li><li>
+ A node of <code>type</code> <code>'!'</code> negates the condition whose node is
+ its <code>left</code>; its <code>right</code> is <code>[]</code>.
+</li></ul>
+
+<p> A condition written with <code>~=</code> or <code>~</code> is stored with
+ <code>'!='</code> or <code>'!'</code>.
+</p>
+<table><tr><td>&nbsp;</td><td><pre class="example"> rf = rowfilter ({'Name', 'A'});
+ tree = expressionTree ('ColName' == rf.Name &amp; rf.A != 2)
+ &rArr; tree =
+
+   scalar structure containing the fields:
+
+     type = &amp;
+     left =
+
+       scalar structure containing the fields:
+
+         type = ==
+         left = Name
+         right = ColName
+
+     right =
+
+       scalar structure containing the fields:
+
+         type = !=
+         left = A
+         right = 2
+</pre></td></tr></table>
+
+<p> On a filter every name after a <code>.</code> is a variable, so the method
+ is called as <code>expressionTree (<var>rf</var>)</code>, never as
+ <code><var>rf</var>.expressionTree</code>.
+</p>
 
 
             </div>

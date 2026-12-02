@@ -438,10 +438,14 @@
               </div>
             </div>
             <div class="card-body">
-<p class="h5 fs fs-last"><code>datatypes: <var>C</var> = <b>__csv2table__</b> (<var>file</var>)</code></p>
+<p class="h5 fs"><code>datatypes: <var>C</var> = <b>__csv2table__</b> (<var>file</var>)</code></p>
+<p class="h5 fs"><code>datatypes: <var>C</var> = <b>__csv2table__</b> (<var>file</var>, <var>delim</var>)</code></p>
+<p class="h5 fs fs-last"><code>datatypes: <var>C</var> = <b>__csv2table__</b> (<var>file</var>, <var>delim</var>, <var>line</var>)</code></p>
 <p>Barebone function for loading a CSV file to a cell array.
 </p>
 <div class="ms-5">
+<p>The number of columns is taken from line <var>line</var> of the file (default 1).
+</p>
 <p>This is a helper IO function for the <code>csv2table</code> function.  Do NOT call it directly. 
 </p>
 <p><strong>Source Code: </strong>

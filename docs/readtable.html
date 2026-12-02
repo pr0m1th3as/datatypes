@@ -448,7 +448,9 @@
  <code>table</code>.  The file type is inferred from the extension:
  <code>.txt</code>, <code>.csv</code>, and <code>.dat</code> are read as delimited text;
  <code>.ods</code> and <code>.fods</code> are read as OpenDocument spreadsheets.  Use
- the <code>'FileType'</code> option to override the inferred type.
+ the <code>'FileType'</code> option to override the inferred type.  A bare file
+ name that is not in the current folder is looked up on the load path, with a
+ warning that names the file read.
 </p>
 <p> By default the first row supplies the variable names and each column&rsquo;s data
  type is detected automatically (numeric, <code>datetime</code>, <code>duration</code>, or
@@ -464,7 +466,8 @@
  (default <code>false</code>).</td></tr>
 <tr><td width="28%"><code>'Delimiter'</code></td><td width="72%">Field delimiter for text files: a single
  character or one of <code>'comma'</code>, <code>'space'</code>, <code>'tab'</code>,
- <code>'semi'</code>, <code>'bar'</code> (default <code>','</code>).</td></tr>
+ <code>'semi'</code>, <code>'bar'</code>.  By default it is detected, as described
+ below.</td></tr>
 <tr><td width="28%"><code>'NumHeaderLines'</code></td><td width="72%">Number of lines to skip before the header
  (default <code>0</code>).</td></tr>
 <tr><td width="28%"><code>'TextType'</code></td><td width="72%"><code>'char'</code> or <code>'string'</code> for text
@@ -488,6 +491,18 @@
 </table>
 </div>
 
+<p> Without a <code>'Delimiter'</code>, a text file&rsquo;s delimiter is detected on the
+ line holding the variable names, or the first line after the header lines
+ when no names are read, and on up to ten nonblank lines after it, ignoring
+ text in double quotes.  It is the first of tab, comma, semicolon, bar and
+ space that occurs equally often on every one of these lines.  Failing that, it
+ is the first of them other than space found on the names line, and failing
+ that a comma.
+</p>
+<p> Spaces around an unquoted field are removed, a last column that is empty on
+ every line is dropped, and a Markdown rule line under the variable names is
+ skipped, as described in <code>csv2table</code>.
+</p>
 <p> An OpenDocument file written by <code>table2ods</code> carries the package&rsquo;s own
  metadata, which names and types every variable exactly and leaves the data
  sheet without a header row.  Such a file is read by <code>ods2table</code>, so it
@@ -506,7 +521,7 @@
   <a href="ods2table.html">ods2table</a>
 </p>
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/ff4f2c5/inst/readtable.m">readtable</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/367407d/inst/readtable.m">readtable</a>
 </p>
 </div>
         <div class="card rounded my-4">
