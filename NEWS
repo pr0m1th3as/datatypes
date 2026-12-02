@@ -1,39 +1,50 @@
-Summary of important user-visible changes for datatypes 1.6.2:
+Summary of important user-visible changes for datatypes 1.6.3:
 --------------------------------------------------------------
 
- This patch release makes `ismissing` read its indicators as MATLAB does,
- and fixes `string` on big-endian machines and for text outside ASCII.
+ This patch release fixes text files with a blank field in a numeric
+ column, which failed to load since 1.4.0, makes `readtable` and
+ `csv2table` read more text files as MATLAB does, and lets other packages
+ translate a `rowfilter`, for example into SQL.  One change can break
+ existing code; see below.
 
- ** `ismissing` on a `table` or `timetable` matches a `logical`, `single`
-    or integer indicator only in variables of its own class and in `double`
-    variables; it used to mark every numeric and logical variable, and a
-    cell indicator such as `{int32(1), 2.4}` also marked 2.
+ ** `readtable` and `csv2table` read a blank field in a numeric column as
+    `NaN`; since 1.4.0 such a file failed with "inconsistent sizes between
+    variables".  Beside a large integer the column is read as double, with
+    a warning.
 
- ** `missing` as an indicator marks the standard missing values of every
-    class and of every table variable; it used to be refused or ignored.
+ ** `readtable` detects the delimiter of every text file, `.csv` included,
+    among tab, comma, semicolon, bar and space, on the line holding the
+    variable names; it used to take a comma, so other files read as one
+    column.
 
- ** `NaN`, `NaT` and `<missing>` indicators now mark the missing elements of
-    `duration`, `datetime` and `string` arrays.
+ ** `readtable` finds a bare file name on the load path when it is not in
+    the current folder, and warns with the full name of the file read.
 
- ** Text indicators on categorical data follow MATLAB: empty or blank text
-    marks `<undefined>`, and in tables a `<missing>` or `""` indicator no
-    longer does.  A blank indicator such as `' '` marks only cellstr
-    elements holding that text, and a cell indicator no longer joins its
-    texts into one.
+ ** `readtable` and `csv2table` take the number of columns from the line
+    holding the variable names; a line skipped by `NumHeaderLines` used to
+    set it, so columns were lost or an empty one added.  An empty variable
+    name becomes `VarN`, where it was `x` or an error.
 
- ** `calendarDuration.ismissing` takes an indicator, and tables take
-    `calendarDuration` indicators, an Octave extension.
+ ** `readtable` and `csv2table` skip a UTF-8 byte order mark, which ended
+    up in the first variable name and broke a quoted one.
 
- ** Comparing strings with `<`, `<=`, `>` or `>=` no longer raises an index
-    error when they hold characters outside ASCII.
+ ** `readtable` and `csv2table` drop an empty last column left by a
+    trailing delimiter and skip a rule line of hyphens under the names, so
+    a Markdown table reads as its columns.  A `NumHeaderLines` that is not
+    a non-negative integer is refused.
 
- ** On big-endian machines, `strip` with no characters given removes
-    whitespace again, strings with characters above U+00FF compare in the
-    right order, and the test suite passes.
+ ** `rowfilter` takes its variable names from the `VariableNames` field of
+    a struct or property of an object, such as a table's `Properties`.
+    The new `expressionTree` returns its condition as a tree of structs;
+    inequality and negation are shown and stored as `!=` and `!`.
+
+ ** Deliberate deviation from MATLAB: a rule line of hyphens under the
+    variable names is skipped above text data too, where MATLAB keeps it
+    as a row of data.
 
 
 Backwards incompatible improvements:
 
- ** A `NaN` indicator in `ismissing` on a table no longer marks `NaN` in
-    `duration` and `calendarDuration` variables, as in MATLAB; use
-    `missing`, or a `NaN` of the variable's own class.
+ ** `readtable` and `csv2table` remove the spaces around unquoted fields
+    and variable names, as MATLAB does; text such as `" abc"` used to keep
+    them.
