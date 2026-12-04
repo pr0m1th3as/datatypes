@@ -796,6 +796,7 @@ classdef timetable < tabular
       si = (1:nr)' - k;
       si(si < 1 | si > nr) = 0;
 
+      ttVals = tt.VariableValues;
       for j = 1:width (this)
         src = this.VariableValues{j};
         if (ischar (src))
@@ -810,8 +811,9 @@ classdef timetable < tabular
           endif
           col = B.VariableValues{1};
         endif
-        tt.VariableValues{j} = col;
+        ttVals{j} = col;
       endfor
+      tt.VariableValues = ttVals;
 
     endfunction
 
@@ -1250,10 +1252,11 @@ classdef timetable < tabular
       endif
 
       ivars = find (isFilled);
+      ttVals = tt.VariableValues;
       for j = 1:width (this)
         src = this.VariableValues{j};
         if (isFilled(j) && nOld > 0 && nNew > 0)
-          tt.VariableValues{j} = F.VariableValues{find (ivars == j)};
+          ttVals{j} = F.VariableValues{find (ivars == j)};
           continue
         endif
         if (isAgg(j) && nOld > 0 && nNew > 0)
@@ -1262,7 +1265,7 @@ classdef timetable < tabular
           if (! isempty (errmsg))
             return
           endif
-          tt.VariableValues{j} = col;
+          ttVals{j} = col;
           continue
         endif
 
@@ -1292,7 +1295,7 @@ classdef timetable < tabular
             gap = gap | any (__varmissing__ (col), 2);
           endif
           col(gap, :) = fill;
-          tt.VariableValues{j} = col;
+          ttVals{j} = col;
           continue
         endif
 
@@ -1340,8 +1343,9 @@ classdef timetable < tabular
             end_try_catch
           endif
         endif
-        tt.VariableValues{j} = col;
+        ttVals{j} = col;
       endfor
+      tt.VariableValues = ttVals;
       tt = applyRowTimes (tt, nt, true);
 
     endfunction
@@ -1824,9 +1828,11 @@ classdef timetable < tabular
         ixVars = cellfun (@(x) find (ismember (names{1}, x)), names{i});
         in = subsetvars (in, ixVars);
         inVals = varValues (in);
+        vals = tbl.VariableValues;
         for v = 1:numCols
-          tbl.VariableValues{v} = [tbl.VariableValues{v}; inVals{v}];
+          vals{v} = [vals{v}; inVals{v}];
         endfor
+        tbl.VariableValues = vals;
         ## A table brings rows but no times, and they are labelled missing.
         if (istimetable (in))
           rt = [rt; getRowLabels(in)];

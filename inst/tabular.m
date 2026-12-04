@@ -221,13 +221,25 @@ classdef (Abstract) tabular
   properties (Access = protected)
     CustomPropTypes = struct ()
     VariableValues = {}
-    ## The row count, which outlives the last variable.  While an object has
-    ## variables its first one is authoritative and this is not read, so it
-    ## only has to be right at the moment the variables go: every path that
-    ## drops one records it first.  A class whose row labels are mandatory
-    ## reads its count off them and never reaches this.
+    ## The row count, which is the height of a table.  The set method of
+    ## 'VariableValues' takes it from the first variable whenever the
+    ## variables change and leaves it alone when the last one goes, so it
+    ## outlives them; an object without variables has its count set where
+    ## its rows change.  A class whose row labels are mandatory reads its
+    ## height off them instead.
     RowCount = 0
   endproperties
+
+  methods
+
+    function this = set.VariableValues (this, val)
+      this.VariableValues = val;
+      if (! isempty (val))
+        this.RowCount = size (val{1}, 1);
+      endif
+    endfunction
+
+  endmethods
 
 ################################################################################
 ##                         **    Subclass hooks    **                         ##
@@ -2660,6 +2672,7 @@ classdef (Abstract) tabular
       ## Get variables to convert (input validation is done by 'resolveVarRef')
       [ixVars, varNames] = resolveVarRef (this, vars);
       tbl = this;
+      vals = tbl.VariableValues;
 
       ## Apply conversion
       for i = 1:numel (ixVars)
@@ -2686,8 +2699,9 @@ classdef (Abstract) tabular
 
         ## Write output
         tbl.VariableTypes{ixVars(i)} = class (newVarValue);
-        tbl.VariableValues{ixVars(i)} = newVarValue;
+        vals{ixVars(i)} = newVarValue;
       endfor
+      tbl.VariableValues = vals;
 
     endfunction
 
@@ -2966,6 +2980,7 @@ classdef (Abstract) tabular
       ## Split the multicolumn data into separate variables
       idx = 1;  # variable index
       idc = 1;  # new name index
+      vals = tbl.VariableValues;
       for ix = 1:width (this)
         if (ismember (ix, ixVars))
           tmp = this.VariableValues{ix};
@@ -3007,7 +3022,7 @@ classdef (Abstract) tabular
                 tbl.VariableNames{idx} = varNames{i};
               endif
               ## Copy data from each separate column
-              tbl.VariableValues{idx} = tmp.VariableValues{i};
+              vals{idx} = tmp.VariableValues{i};
               ## Copy variable properties from nested table
               tbl.VariableTypes{idx} = tmp.VariableTypes{i};
               if (! isempty (tmpD{i}))
@@ -3036,7 +3051,7 @@ classdef (Abstract) tabular
                 tbl.VariableNames{idx} = varNames{i};
               endif
               ## Copy data from each separate column
-              tbl.VariableValues{idx} = tmp(:,i);
+              vals{idx} = tmp(:,i);
               tbl.VariableTypes{idx} = class (tmp(:,1));
               idx += 1;
             endfor
@@ -3045,6 +3060,7 @@ classdef (Abstract) tabular
           idx += 1;
         endif
       endfor
+      tbl.VariableValues = vals;
 
     endfunction
 
@@ -3076,29 +3092,31 @@ classdef (Abstract) tabular
 
       ## Process each table variable with default missing values
       if (isempty (indicator))
-        for i = 1:width (this)
-          tmpVar = this.VariableValues{i};
+        vals = this.VariableValues;
+        for i = 1:numel (vals)
+          tmpVar = vals{i};
           if (isa (tmpVar, 'tabular'))
             ## A nested table is one value per row and never missing, what
             ## it holds notwithstanding, as in MATLAB.
-            this.VariableValues{i} = false (rows (tmpVar), 1);
+            vals{i} = false (rows (tmpVar), 1);
           elseif (any (isa (tmpVar, {'calendarDuration', 'categorical', ...
                                      'datetime', 'duration', 'string'})))
             varTF = ismissing (tmpVar);
             varTF = any (varTF, 2);
-            this.VariableValues{i} = varTF;
+            vals{i} = varTF;
           elseif (ischar (tmpVar))
             varTF = __ismissing__ (tmpVar);
             varTF = all (varTF, 2);
-            this.VariableValues{i} = varTF;
+            vals{i} = varTF;
           elseif (isa (tmpVar, 'missing'))
-            this.VariableValues{i} = true (rows (tmpVar), 1);
+            vals{i} = true (rows (tmpVar), 1);
           else  # numeric, logical, and cellstr arrays
             varTF = __ismissing__ (tmpVar);
             varTF = any (varTF, 2);
-            this.VariableValues{i} = varTF;
+            vals{i} = varTF;
           endif
         endfor
+        this.VariableValues = vals;
       else
         ## Remove nested cell caused by parsing with paredArgs
         indicator = indicator{1};
@@ -3271,8 +3289,9 @@ classdef (Abstract) tabular
         ## Return false TF vector for any datatypes that are not
         ## represented in the indicator and should be ignored
         TF_false = false (rows (this), 1);
-        for i = 1:width (this)
-          tmpVar = this.VariableValues{i};
+        vals = this.VariableValues;
+        for i = 1:numel (vals)
+          tmpVar = vals{i};
           if (isa (tmpVar, 'tabular'))
             varTF = TF_false;
           elseif (isa (tmpVar, 'calendarDuration'))
@@ -3339,8 +3358,9 @@ classdef (Abstract) tabular
           if (idx_missing)
             varTF = varTF | TF_standard.VariableValues{i};
           endif
-          this.VariableValues{i} = varTF;
+          vals{i} = varTF;
         endfor
+        this.VariableValues = vals;
       endif
 
       ## Return appropriate OutputFormat.  The array comes from the shared
@@ -3664,9 +3684,10 @@ classdef (Abstract) tabular
       TF = false (height (tblA), width (tblA));
 
       ## Fill each targeted variable
+      vals = tbl.VariableValues;
       for k = 1:numel (ixVars)
         iv = ixVars(k);
-        v = tbl.VariableValues{iv};
+        v = vals{iv};
         M = __varmissing__ (v);
         if (! any (M(:)))
           continue;
@@ -3706,9 +3727,10 @@ classdef (Abstract) tabular
                                       tbl.VariableNames{iv}, class (tblA));
           endfor
         endif
-        tbl.VariableValues{iv} = v;
+        vals{iv} = v;
         TF(:,iv) = any (filled, 2);
       endfor
+      tbl.VariableValues = vals;
 
     endfunction
 
@@ -3779,9 +3801,10 @@ classdef (Abstract) tabular
 
       ## Standardize each targeted variable
       tbl = tblA;
+      vals = tbl.VariableValues;
       for k = 1:numel (ixVars)
         iv = ixVars(k);
-        v = tbl.VariableValues{iv};
+        v = vals{iv};
         if (isa (v, 'datetime') && ! isempty (ind.dt)
             && isempty (v.TimeZone) != isempty (ind.dt.TimeZone))
           errmsg = sprintf (strcat ("cannot compare the datetime variable", ...
@@ -3790,8 +3813,9 @@ classdef (Abstract) tabular
                                     " time zone."), tbl.VariableNames{iv});
           return
         endif
-        tbl.VariableValues{iv} = std_apply_indicator (v, ind);
+        vals{iv} = std_apply_indicator (v, ind);
       endfor
+      tbl.VariableValues = vals;
 
     endfunction
 
@@ -4057,10 +4081,11 @@ classdef (Abstract) tabular
           ## No variable carries the height, so the stored count does.
           tbl.RowCount = numel (ixRows);
         endif
-        for i = 1:width (this)
-          col = this.VariableValues{i};
-          tbl.VariableValues{i} = rowsof (col, ixRows);
+        vals = this.VariableValues;
+        for i = 1:numel (vals)
+          vals{i} = rowsof (vals{i}, ixRows);
         endfor
+        tbl.VariableValues = vals;
         tbl = repeatRowLabels (tbl, rows, elementwise);
       endif
 
@@ -4651,12 +4676,13 @@ classdef (Abstract) tabular
         dropR = [];
         fillRows = (ixL == 0);
         lNames = Lout.VariableNames;
+        lVals = Lout.VariableValues;
         for k = 1:numel (lKeyIdx)
           if (tfL(k) && tfR(k))
-            mcol = Lout.VariableValues{posL(k)};
+            mcol = lVals{posL(k)};
             rcol = Rout.VariableValues{posR(k)};
             mcol(fillRows,:) = rcol(fillRows,:);
-            Lout.VariableValues{posL(k)} = mcol;
+            lVals{posL(k)} = mcol;
             lkn = tblL.VariableNames{lKeyIdx(k)};
             rkn = tblR.VariableNames{rKeyIdx(k)};
             if (! strcmp (lkn, rkn))
@@ -4665,6 +4691,7 @@ classdef (Abstract) tabular
             dropR = [dropR, posR(k)];
           endif
         endfor
+        Lout.VariableValues = lVals;
         Lout.VariableNames = lNames;
         if (! isempty (dropR))
           Rout = subsetvars (Rout, setdiff (1:width (Rout), dropR));
@@ -5064,12 +5091,13 @@ classdef (Abstract) tabular
         endif
 
         ## Process each unstacked variable
+        uVals = UvarTable.VariableValues;
         for i = 1:ncols
-          UvarTable.VariableValues{i} = mcvec;
+          uVals{i} = mcvec;
           ix = strcmp (IvarNames{i}, IvarValues);
           if (nrows == 1)
             aggrVal = aggrFcn (rowsof (vvals, ix));
-            UvarTable.VariableValues{i} = aggrVal;
+            uVals{i} = aggrVal;
             CixRows = 1;
           else
             CixRows = [];
@@ -5079,12 +5107,13 @@ classdef (Abstract) tabular
               if (any (ix))
                 aggrVec = ismember (tmpIvarNames, IvarNames{i});
                 aggrVal = aggrFcn (rowsof (rowsof (vvals, J == j), aggrVec));
-                UvarTable.VariableValues{i}(j,:) = aggrVal;
+                uVals{i}(j,:) = aggrVal;
               endif
               CixRows = [CixRows, find(J == j, 1)];
             endfor
           endif
         endfor
+        UvarTable.VariableValues = uVals;
 
         ## Keep corresponding rows from ConstantVariables
         if (! isempty (CvarTable))
@@ -5169,6 +5198,7 @@ classdef (Abstract) tabular
         endif
 
         ## Process each separate variable to be unstacked
+        uVals = UvarTable.VariableValues;
         vi = 1;
         for v = 1:nvars
           ## Get values of selected variable
@@ -5187,11 +5217,11 @@ classdef (Abstract) tabular
 
           ## Process each unstacked variable
           for i = 1:ncols
-            UvarTable.VariableValues{vi} = mcvec;
+            uVals{vi} = mcvec;
             ix = strcmp (IvarNames{i}, IvarValues);
             if (nrows == 1)
               aggrVal = thisAggr (rowsof (vvals, ix));
-              UvarTable.VariableValues{vi} = aggrVal;
+              uVals{vi} = aggrVal;
               CixRows = 1;
             else
               CixRows = [];
@@ -5201,7 +5231,7 @@ classdef (Abstract) tabular
                 if (any (ix))
                   aggrVec = ismember (tmpIvarNames, IvarNames{i});
                   aggrVal = thisAggr (rowsof (rowsof (vvals, J == j), aggrVec));
-                  UvarTable.VariableValues{vi}(j,:) = aggrVal;
+                  uVals{vi}(j,:) = aggrVal;
                 endif
                 if (v == 1)
                   CixRows = [CixRows, find(J == j, 1)];
@@ -5211,6 +5241,7 @@ classdef (Abstract) tabular
             vi++;
           endfor
         endfor
+        UvarTable.VariableValues = uVals;
 
         ## Keep corresponding rows from ConstantVariables
         if (! isempty (CvarTable))
@@ -6476,9 +6507,11 @@ classdef (Abstract) tabular
 
       if (replaceVals)
         G = this;
+        gVals = G.VariableValues;
         for i = 1:numel (dIx)
-          G.VariableValues{dIx(i)} = transCols{i};
+          gVals{dIx(i)} = transCols{i};
         endfor
+        G.VariableValues = gVals;
       else
         newNames = cell (1, numel (dIx));
         for i = 1:numel (dIx)
@@ -7090,22 +7123,21 @@ classdef (Abstract) tabular
         tbl.RowCount = numel (ixRows);
       endif
       s = struct ('type', '()', 'subs', {{ixRows,':'}});
-      for i = 1:width (this)
-        tbl.VariableValues{i} = subsref (tbl.VariableValues{i}, s);
+      vals = tbl.VariableValues;
+      for i = 1:numel (vals)
+        vals{i} = subsref (vals{i}, s);
       endfor
+      tbl.VariableValues = vals;
       tbl = subsetRowLabels (tbl, ixRows);
     endfunction
 
-    ## Keep the stored row count normalised: an object carries it only while
-    ## it has no variable to carry the height for it, and carries zero
-    ## otherwise.  Without that, two objects equal in every observable way
-    ## could still differ in this, and 'isequal' compares it.
+    ## Set the row count of an object without variables, whose rows have
+    ## changed with nothing to carry the new count.  An object with variables
+    ## has its count kept by the set method of 'VariableValues'.
     function tbl = setRowCount (this, nrows)
       tbl = this;
       if (width (this) == 0)
         tbl.RowCount = nrows;
-      else
-        tbl.RowCount = 0;
       endif
     endfunction
 
@@ -7292,6 +7324,7 @@ classdef (Abstract) tabular
       errmsg = '';
       nout = numel (idx);
       pos = (idx > 0);
+      outVals = out.VariableValues;
       for j = 1:width (this)
         p = this.VariableValues{j};
         if (any (pos))
@@ -7305,8 +7338,9 @@ classdef (Abstract) tabular
         if (! isempty (errmsg))
           return;
         endif
-        out.VariableValues{j} = col;
+        outVals{j} = col;
       endfor
+      out.VariableValues = outVals;
       ## Labels that are a dimension of their own follow the rows they came
       ## from, and a row that came from none carries a missing label; a
       ## table's row names are dropped, the rows being pairs rather than the
@@ -7737,14 +7771,18 @@ classdef (Abstract) tabular
         ## that the rows the assignment passes over carry the fill the
         ## class gives rather than whatever indexed growth leaves, and a
         ## variable the assignment does not name grows with the rest.
-        for i = 1:numel (this.VariableValues)
-          [v, errmsg] = padVariable (this.VariableValues{i}, newHeight);
+        thisVals = this.VariableValues;
+        tblVals = tbl.VariableValues;
+        for i = 1:numel (thisVals)
+          [v, errmsg] = padVariable (thisVals{i}, newHeight);
           if (! isempty (errmsg))
             error ("%s.subsasgn: %s", clstype, errmsg);
           endif
-          this.VariableValues{i} = v;
-          tbl.VariableValues{i} = v;
+          thisVals{i} = v;
+          tblVals{i} = v;
         endfor
+        this.VariableValues = thisVals;
+        tbl.VariableValues = tblVals;
       endif
       ## The values for each variable assigned
       vals = cell (1, numel (ixVar));
@@ -7792,6 +7830,7 @@ classdef (Abstract) tabular
       ## call is explicit because a nested table indexed here would take
       ## the built-in assignment, which makes an array of tables.
       sRows = struct ('type', '()', 'subs', {{ixRow, ':'}});
+      tblVals = tbl.VariableValues;
       for i = find (ixVar <= oldWidth)
         varData = this.VariableValues{ixVar(i)};
         ## The contents of a cell variable are cells, and Octave would put
@@ -7810,8 +7849,9 @@ classdef (Abstract) tabular
           error (strcat ("%s.subsasgn: input data type mismatch", ...
                          " indexed variable type."), clstype);
         end_try_catch
-        tbl.VariableValues{ixVar(i)} = varData;
+        tblVals{ixVar(i)} = varData;
       endfor
+      tbl.VariableValues = tblVals;
       if (newHeight > 0 && ! labelsAdded)
         tbl = growRowLabels (tbl, newHeight);
       endif

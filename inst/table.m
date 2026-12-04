@@ -650,9 +650,7 @@ classdef table < tabular
       this.VariableValues = VariableValues;
       this.VariableTypes = cellfun ('class', VariableValues, ...
                                     'UniformOutput', false);
-      if (! isempty (VariableValues))
-        this.RowCount = 0;
-      elseif (! isempty (sizeRows))
+      if (isempty (VariableValues) && ! isempty (sizeRows))
         this.RowCount = sizeRows;
       endif
       if (! isempty (RowNames))
@@ -1450,14 +1448,7 @@ classdef table < tabular
     ##
     ## @end deftypefn
     function out = height (this)
-      if (! isempty (this.VariableValues))
-        out = size (this.VariableValues{1}, 1);
-      elseif (! isempty (this.RowNames))
-        ## The row names outlive the variables and count the rows themselves.
-        out = numel (this.RowNames);
-      else
-        out = this.RowCount;
-      endif
+      out = this.RowCount;
     endfunction
 
     ## -*- texinfo -*-
@@ -4579,10 +4570,11 @@ classdef table < tabular
           in = varargin{i};
           ixVars = index(i,:);
           in = subsetvars (in, ixVars);
+          vals = tbl.VariableValues;
           for v = 1:numCols
-            tbl.VariableValues{v} = [tbl.VariableValues{v}; ...
-                                     in.VariableValues{v}];
+            vals{v} = [vals{v}; in.VariableValues{v}];
           endfor
+          tbl.VariableValues = vals;
           if (isempty (tbl.VariableContinuity))
             tbl.VariableContinuity = in.VariableContinuity;
           endif
@@ -4614,10 +4606,11 @@ classdef table < tabular
           in = varargin{i};
           ixVars = index(i,:);
           in = subsetvars (in, ixVars);
+          vals = tbl.VariableValues;
           for v = 1:numCols
-            tbl.VariableValues{v} = [tbl.VariableValues{v}; ...
-                                     in.VariableValues{v}];
+            vals{v} = [vals{v}; in.VariableValues{v}];
           endfor
+          tbl.VariableValues = vals;
           ## Handle row names here
           if (isempty (in.RowNames))
             in.RowNames = arrayfun (fcn, pos + (1:height (in)))';
