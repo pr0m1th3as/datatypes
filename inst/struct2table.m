@@ -37,8 +37,10 @@
 ## @headitem @var{Name} @tab @var{Value}
 ##
 ## @item @qcode{'AsArray'} @tab A logical scalar specifying whether to
-## treat a scalar input as a structure array, which allows the fields containing
-## data of different sizes.
+## treat @var{S} as a structure array, so that each element becomes a row and
+## fields may hold data of different sizes.  It defaults to @qcode{true} for a
+## structure array, which cannot be read with @qcode{false}, and to
+## @qcode{false} for a scalar structure.
 ##
 ## @item @qcode{'RowNames'} @tab A cell array of character vectors or
 ## a string array defining the row names of @var{tbl}.  The names must be unique
@@ -54,9 +56,13 @@
 ## @end deftypefn
 function tbl = struct2table (S, varargin)
 
-  ## Check input is a struct scalar of vector
+  ## Check input is a struct scalar or vector
   if (! isstruct (S))
     error ("struct2table: input array must be a structure.");
+  endif
+  if (ndims (S) > 2 || (rows (S) > 1 && columns (S) > 1))
+    error (strcat ("struct2table: S must be a scalar structure", ...
+                   " or a structure vector."));
   endif
   if (mod (numel (varargin), 2) != 0)
     error ("struct2table: name-value arguments must be in pairs.");
@@ -76,8 +82,16 @@ function tbl = struct2table (S, varargin)
   [AsArray, rowNames, dimNames, args] = ...
                       parsePairedArguments (optNames, dfValues, varargin(:));
 
+  ## Do some input validation
   if (! isempty (args))
     error ("struct2table: invalid optional paired argument.");
+  endif
+  if (! ((islogical (AsArray) || isnumeric (AsArray)) && isscalar (AsArray)))
+    error ("struct2table: 'AsArray' must be a logical or numeric scalar.");
+  endif
+  if (! AsArray && ! isscalar (S))
+    error (strcat ("struct2table: S must be a scalar structure", ...
+                   " when 'AsArray' is false."));
   endif
 
   ## Get variable names from structure fields
@@ -88,37 +102,35 @@ function tbl = struct2table (S, varargin)
   varN = numel (varNames);
   varValues = cell (varN, 1);
   if (AsArray)
+    ## A number beside a char becomes its character, silently as in MATLAB.
+    warning ('off', 'Octave:num-to-str', 'local');
     for i = 1:varN
-      try
-        ## A field of what only a cell can hold becomes a cell variable
-        if (any (cellfun (@cellOnly, {S(:).(varNames{i})})))
-          error ();
-        endif
-        varValues{i} = cat (1, S(:).(varNames{i}));
-      catch
-        varValues{i} = cat (1, {S(:).(varNames{i})})';
-      end_try_catch
+      ## A field of what only a cell can hold, of values other than one row
+      ## each, or of text alone becomes a cell variable
+      if (any (cellfun (@cellOnly, {S(:).(varNames{i})})) ||
+          any (cellfun (@rows, {S(:).(varNames{i})}) != 1) ||
+          (! isempty (S) && all (cellfun (@ischar, {S(:).(varNames{i})}))))
+        varValues{i} = {S(:).(varNames{i})}';
+      else
+        try
+          varValues{i} = cat (1, S(:).(varNames{i}));
+        catch
+          varValues{i} = {S(:).(varNames{i})}';
+        end_try_catch
+      endif
     endfor
     nrows = cellfun (@rows, varValues);
-    if (! all (ismember (nrows, numel (S))))
-      for i = 1:varN
-        varValues{i} = cat (1, {S(:).(varNames{i})})';
-      endfor
-    endif
   else
     vals = struct2cell (S);
     for i = 1:varN
-      try
-        if (any (cellfun (@cellOnly, vals(i,1,:))))
-          error ();
-        endif
-        varValues{i} = cat (1, vals{i,1,:});
-      catch
-        varValues{i} = cat (1, vals(i,1,:));
-      end_try_catch
+      if (cellOnly (vals{i}))
+        varValues{i} = vals(i);
+      else
+        varValues{i} = vals{i};
+      endif
     endfor
     nrows = cellfun (@rows, varValues);
-    if (! all (ismember (nrows, nrows(1))))
+    if (any (diff (nrows)))
       error ("struct2table: fields have different rows. Use 'AsArray' option.");
     endif
   endif
@@ -198,9 +210,57 @@ endfunction
 %! assert_equal (tbl.B, [4, 5; 6, 7; 8, 9]);
 %!test
 %! tbl = struct2table (struct ('A', 1, 'B', [1; 2]), 'AsArray', true);
-%! assert_equal (iscell (tbl.A), true);
-%! assert_equal (iscell (tbl.B), true);
-%! assert_equal (size (tbl.B{1}), [2, 1]);
+%! assert_equal (tbl.A, 1);
+%! assert_equal (tbl.B, {[1; 2]});
+%!test
+%! tbl = struct2table (struct ('a', 'xyz', 'b', 1), 'AsArray', true);
+%! assert_equal (tbl.a, {'xyz'});
+%! assert_equal (tbl.b, 1);
+%!test  # a numeric 'AsArray' other than 0 counts as true
+%! tbl = struct2table (struct ('a', 'xyz'), 'AsArray', 2);
+%! assert_equal (tbl.a, {'xyz'});
+%!test  # a field with an empty value leaves the other fields alone
+%! S = struct ('Id', {1, 2, 3}, 'FirstName', {'a', 'b', 'c'}, ...
+%!             'MiddleName', {'1a', [], '1c'});
+%! tbl = struct2table (S);
+%! assert_equal (tbl.Id, [1; 2; 3]);
+%! assert_equal (tbl.FirstName, {'a'; 'b'; 'c'});
+%! assert_equal (tbl.MiddleName, {'1a'; []; '1c'});
+%!test  # text of equal length becomes a cellstr, not a char matrix
+%! tbl = struct2table (struct ('v', {'ab', 'cd'}));
+%! assert_equal (tbl.v, {'ab'; 'cd'});
+%!test  # a value of other than one row makes a cell variable
+%! tbl = struct2table (struct ('v', {[1; 2], [], 3}));
+%! assert_equal (tbl.v, {[1; 2]; []; 3});
+%!test
+%! tbl = struct2table (struct ('v', {[1, 2; 3, 4], [5, 6]}));
+%! assert_equal (tbl.v, {[1, 2; 3, 4]; [5, 6]});
+%!test  # values of one row each join as vertcat joins them
+%! tbl = struct2table (struct ('v', {1, 'a'}));
+%! assert_equal (tbl.v, [char(1); 'a']);
+%!test
+%! tbl = struct2table (struct ('v', {true, 2}));
+%! assert_equal (tbl.v, [1; 2]);
+%!test
+%! tbl = struct2table (struct ('v', {int8(1), 2.5}));
+%! assert_equal (tbl.v, int8 ([1; 3]));
+%!test
+%! tbl = struct2table (struct ('v', {string('a'), string('bc')}));
+%! assert_equal (tbl.v, string ({'a'; 'bc'}));
+%!test
+%! tbl = struct2table (struct ('v', {{1}, {2}}));
+%! assert_equal (tbl.v, {1; 2});
+%!test  # an empty structure array gives an empty double variable
+%! tbl = struct2table (struct ('a', {}));
+%! assert_equal (size (tbl), [0, 1]);
+%! assert_equal (tbl.a, []);
+%!test  # a structure without fields gives an empty table
+%! tbl = struct2table (struct ());
+%! assert_equal (size (tbl), [0, 0]);
+%!test  # without fields, the row names set the rows
+%! tbl = struct2table (struct (), 'RowNames', {'x'});
+%! assert_equal (size (tbl), [1, 0]);
+%! assert_equal (tbl.Properties.RowNames, {'x'});
 %!test  # a field of function handles becomes a cell variable
 %! tbl = struct2table (struct ('a', @sin, 'b', 1));
 %! assert_equal (class (tbl.a), 'cell');
@@ -229,6 +289,16 @@ endfunction
 %! struct2table (struct ('a', 1), 'AsArray')
 %!error<struct2table: invalid optional paired argument.> ...
 %! struct2table (struct ('a', 1), 'Bogus', 1)
+%!error<struct2table: S must be a scalar structure or a structure vector.> ...
+%! struct2table (struct ('a', {1, 2, 3; 4, 5, 6}))
+%!error<struct2table: 'AsArray' must be a logical or numeric scalar.> ...
+%! struct2table (struct ('a', 1), 'AsArray', 'false')
+%!error<struct2table: 'AsArray' must be a logical or numeric scalar.> ...
+%! struct2table (struct ('a', {1; 2}), 'AsArray', [])
+%!error<struct2table: 'AsArray' must be a logical or numeric scalar.> ...
+%! struct2table (struct ('a', {1; 2}), 'AsArray', [true, false])
+%!error<struct2table: S must be a scalar structure when 'AsArray' is false.> ...
+%! struct2table (struct ('a', {1; 2}), 'AsArray', false)
 %!error<struct2table: fields have different rows. Use 'AsArray' option.> ...
 %! struct2table (struct ('A', 1, 'B', [1; 2]));
 %!error<struct2table: 'RowNames' must match the rows in input structure.> ...
