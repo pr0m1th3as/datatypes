@@ -301,7 +301,7 @@ classdef table < tabular
     ## nothing to repeat.
     function this = growRowLabels (this, n)
       if (isempty (this.RowNames))
-        this.RowCount = n;
+        this = setRowCount (this, n);
         return;
       endif
       ## A row grown into has no name of its own, so it takes the default
@@ -661,7 +661,8 @@ classdef table < tabular
         elseif (! isempty (sizeRows))
           nrows = sizeRows;
         else
-          nrows = 0;
+          nrows = numel (RowNames);
+          this.RowCount = nrows;
         endif
         if (numel (RowNames) != nrows)
           error (strcat ("table: the number of 'RowNames' (%d) must", ...

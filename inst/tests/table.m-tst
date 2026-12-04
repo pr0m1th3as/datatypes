@@ -117,6 +117,18 @@
 %!test  # 'RowNames' may be given as a string array
 %! T = table ([1; 2], 'VariableNames', {'x'}, 'RowNames', string ({'a', 'b'}));
 %! assert_equal (T.Properties.RowNames, {'a'; 'b'});
+%!test  # 'RowNames' alone sets the rows of a table without variables
+%! T = table ('RowNames', {'x'; 'y'});
+%! assert_equal (size (T), [2, 0]);
+%! assert_equal (T.Properties.RowNames, {'x'; 'y'});
+%!test  # a table without variables keeps its rows when its names go
+%! T = table ('RowNames', {'x'; 'y'});
+%! T.Properties.RowNames = {};
+%! assert_equal (size (T), [2, 0]);
+%!test
+%! T = table ('RowNames', {'x'; 'y'});
+%! T.a = [1; 2];
+%! assert_equal (T.a, [1; 2]);
 %!test  # 'DimensionNames' sets the row/variable dimension labels
 %! T = table ([1; 2], 'VariableNames', {'x'}, ...
 %!            'DimensionNames', {'Samples', 'Measures'});
@@ -8976,6 +8988,8 @@
 %! T = table (1); T{1,'x'} = dictionary (1, 2);
 %!error <table.subsasgn: input value and table height mismatch.> ...
 %! T = table ([1;2;3], 'VariableNames', {'x'}); T.y = [4;5];
+%!error <table.subsasgn: input value and table height mismatch.> ...
+%! T = table ('RowNames', {'x'; 'y'}); T.a = [1; 2; 3];
 %!error <table.subsasgn: the value assigned to 'Variables' must have 2 rows, one for each row of the table.> ...
 %! T = table ([1; 2], [3; 4]); T.Variables = 5;
 %!error <table.subsasgn: the value assigned to 'Variables' must have 2 rows, one for each row of the table.> ...
