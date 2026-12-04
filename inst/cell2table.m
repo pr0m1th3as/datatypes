@@ -72,6 +72,8 @@ function tbl = cell2table (C, varargin)
   ## Split columns into separate input data arguments for table
   varN = size (C, 2);
   varValues = cell (1, varN);
+  ## A number beside a char becomes its character, silently as in MATLAB.
+  warning ('off', 'Octave:num-to-str', 'local');
   for ix = 1:varN
     tmp = C(:,ix);
     if (iscellstr (tmp) || any (cellfun (@cellOnly, tmp)))
@@ -79,9 +81,7 @@ function tbl = cell2table (C, varargin)
     else
       ## Try to concatenate into array
       try
-        warning ('off', 'Octave:num-to-str');
         newArray = cat (1, tmp{:});
-        warning ('on', 'Octave:num-to-str');
         if (size (newArray, 1) == size (tmp, 1))
           varValues{ix} = newArray;
           continue;
