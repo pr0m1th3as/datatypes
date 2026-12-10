@@ -1798,13 +1798,13 @@ classdef calendarDuration
     ## array @var{A}.  However, this syntax is only valid for 2-dimensional
     ## calendarDuration arrays.
     ##
-    ## @code{[@var{tblB}, @var{ixA}, @var{ixB}] = unique (@dots{})} also returns
+    ## @code{[@var{B}, @var{ixA}, @var{ixB}] = unique (@dots{})} also returns
     ## index vectors @var{ixA} and @var{ixB} using any of the previous syntaxes.
     ## @var{ixA} and @var{ixB} map the arrays @var{A} and @var{B} to one another
     ## such that @qcode{@var{B} = @var{A}(@var{ixA})} and
     ## @qcode{@var{A} = @var{B}(@var{ixB})}.  When the @qcode{'rows'} optional
     ## argument is specified, then @qcode{@var{B} = @var{A}(@var{ixA},:)} and
-    ## @qcode{@var{tblA} = @var{tblB}(@var{ixB},:)}.
+    ## @qcode{@var{A} = @var{B}(@var{ixB},:)}.
     ##
     ## @end deftypefn
     function [B, ixA, ixB] = unique (A, varargin)

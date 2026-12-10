@@ -576,7 +576,7 @@ classdef string
     ##
     ## @code{@var{N} = length (@var{str})} returns the size of the longest
     ## dimension of the string array @var{str}, unless any of its dimensions
-    ## has zero length, in which case @code{length (@var{D})} returns 0.
+    ## has zero length, in which case @code{length (@var{str})} returns 0.
     ##
     ## @end deftypefn
     function N = length (this)

@@ -1391,8 +1391,8 @@ classdef categorical
     endfunction
 
     ## -*- texinfo -*-
-    ## @deftypefn  {categorical} {@var{out} =} ismissing (@var{C})
-    ## @deftypefnx {categorical} {@var{out} =} ismissing (@var{C}, @var{indicator})
+    ## @deftypefn  {categorical} {@var{TF} =} ismissing (@var{C})
+    ## @deftypefnx {categorical} {@var{TF} =} ismissing (@var{C}, @var{indicator})
     ##
     ## Find missing elements in categorical array.
     ##
@@ -1562,7 +1562,7 @@ classdef categorical
     ## sorted in ascending order along the dimension @var{dim}, and
     ## @qcode{false} otherwise.
     ##
-    ## @code{@var{TF} = issorted (@var{A}, @var{direction})} returns a logical
+    ## @code{@var{TF} = issorted (@var{C}, @var{direction})} returns a logical
     ## scalar @var{TF}, which is @qcode{true}, if the categorical array @var{C}
     ## is sorted in the direction specified by @var{direction}, and
     ## @qcode{false} otherwise.  @var{direction} can be one of the following
@@ -1891,7 +1891,7 @@ MP = lower (MP);
     endfunction
 
     ## -*- texinfo -*-
-    ## @deftypefn {categorical} {@var{out} =} isundefined (@var{C})
+    ## @deftypefn {categorical} {@var{TF} =} isundefined (@var{C})
     ##
     ## Test for undefined elements in categorical array.
     ##
@@ -3299,10 +3299,10 @@ MP = lower (MP);
     ## in @var{vecdim} indexing dimensions larger that the actual array @var{A}
     ## are ignored.
     ##
-    ## @code{@var{C} = median (@var{A}, @qcode{[]}, @qcode{'all'})} operates on
-    ## all dimensions and returns the median element in @var{A}.
+    ## @code{@var{B} = median (@var{A}, @qcode{'all'})} operates on all
+    ## dimensions and returns the median element in @var{A}.
     ##
-    ## @code{@var{C} = median (@dots{}, @var{missingflag})} specifies how to
+    ## @code{@var{B} = median (@dots{}, @var{missingflag})} specifies how to
     ## handle undefined elements in any of the previous syntaxes.
     ## @var{missingflag} must be a character vector or a string scalar with one
     ## of the following values:
@@ -3359,7 +3359,7 @@ MP = lower (MP);
     ## categorical vector @var{A}.  If @var{A} is a matrix,
     ## @code{mode (@var{A})} returns a row vector with the most frequent element
     ## from each column.  For multidimensional arrays, @code{mode (@var{A})}
-    ## operates along the first non-singleton dimension.  @var{B} is also a
+    ## operates along the first non-singleton dimension.  @var{M} is also a
     ## categorical array with the same categories as @var{A}.  For multiple
     ## elements with the same maximum frequency along the operating dimension,
     ## the element from the category that occurs first in @var{A} is returned.
@@ -3373,17 +3373,17 @@ MP = lower (MP);
     ## sorted categorical vector of all the values with the same maximum
     ## frequency of the corresponding element of @var{M}.
     ##
-    ## @code{@var{B} = mode (@var{A}, @var{dim})} operates along the dimension
+    ## @code{@var{M} = mode (@var{A}, @var{dim})} operates along the dimension
     ## specified by @var{dim}.
     ##
-    ## @code{@var{B} = mode (@var{A}, @var{vecdim})} operates on all the
+    ## @code{@var{M} = mode (@var{A}, @var{vecdim})} operates on all the
     ## elements contained in the dimensions specified by @var{vecdim}, which
     ## must be a numeric vector of non-repeating positive integers.  Any values
     ## in @var{vecdim} indexing dimensions larger that the actual array @var{A}
     ## are ignored.
     ##
-    ## @code{@var{C} = mode (@var{A}, @qcode{[]}, @qcode{'all'})} operates on
-    ## all dimensions and returns the most frequent element in @var{A}.
+    ## @code{@var{M} = mode (@var{A}, @qcode{'all'})} operates on all
+    ## dimensions and returns the most frequent element in @var{A}.
     ##
     ## @end deftypefn
     function [M, F, C] = mode (A, dim = [])
@@ -3989,6 +3989,8 @@ MP = lower (MP);
     ## @deftypefnx {categorical} {@var{B} =} topkrows (@var{A}, @var{K}, @var{col})
     ## @deftypefnx {categorical} {@var{B} =} topkrows (@var{A}, @var{K}, @var{direction})
     ## @deftypefnx {categorical} {@var{B} =} topkrows (@var{A}, @var{K}, @var{col}, @var{direction})
+    ## @deftypefnx {categorical} {@var{B} =} topkrows (@dots{}, @qcode{'MissingPlacement'}, @var{MP})
+    ## @deftypefnx {categorical} {[@var{B}, @var{index}] =} topkrows (@dots{})
     ##
     ## Top K sorted rows of categorical array.
     ##

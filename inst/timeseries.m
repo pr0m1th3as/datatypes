@@ -374,6 +374,7 @@ classdef timeseries
     ## @deftypefnx {timeseries} {@var{ts} =} timeseries (@var{data}, @var{time})
     ## @deftypefnx {timeseries} {@var{ts} =} timeseries (@var{data}, @var{time}, @var{quality})
     ## @deftypefnx {timeseries} {@var{ts} =} timeseries (@dots{}, @qcode{'Name'}, @var{name})
+    ## @deftypefnx {timeseries} {@var{ts} =} timeseries (@var{ts0})
     ##
     ## Create a @code{timeseries} object.
     ##
