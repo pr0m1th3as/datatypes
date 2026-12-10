@@ -1682,11 +1682,8 @@ classdef (Abstract) tabular
       endif
     endfunction
 
-    ## The names of the custom properties of one scope, in the order they were
-    ## added.  TYPE is 'table' or 'variable'.  A property's type is held under
-    ## the property's own name, so nothing here depends on two containers
-    ## agreeing on an order. -*- texinfo -*- @deftypefn {tabular} {[@var{index},
-    ## @var{errmsg}] =} sortrowsIndex (@var{obj}, @var{args})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{index}, @var{errmsg}] =} sortrowsIndex (@var{obj}, @var{args})
     ##
     ## Work out the row order @code{sortrows} asks for.
     ##
@@ -1951,8 +1948,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{ia}, @var{ic}, @var{errmsg}]
-    ## =} uniqueIndex (@var{obj}, @var{args})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{ia}, @var{ic}, @var{errmsg}] =} uniqueIndex (@var{obj}, @var{args})
     ##
     ## Work out which rows @code{unique} keeps.
     ##
@@ -2027,8 +2024,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{ixRows}, @var{errmsg}] =}
-    ## headTailRows (@var{obj}, @var{k}, @var{fromEnd})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{ixRows}, @var{errmsg}] =} headTailRows (@var{obj}, @var{k}, @var{fromEnd})
     ##
     ## The rows @code{head} or @code{tail} returns.
     ##
@@ -2062,8 +2059,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{ixRows}, @var{errmsg}] =}
-    ## topkrowsIndex (@var{obj}, @var{k}, @var{args})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{ixRows}, @var{errmsg}] =} topkrowsIndex (@var{obj}, @var{k}, @var{args})
     ##
     ## The rows @code{topkrows} keeps, in the order it reports them.
     ##
@@ -2141,8 +2138,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{TF}, @var{errmsg}] =}
-    ## issortedrowsCheck (@var{obj}, @var{args})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{TF}, @var{errmsg}] =} issortedrowsCheck (@var{obj}, @var{args})
     ##
     ## Whether the rows are already in the order asked for.
     ##
@@ -2164,8 +2161,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## addvarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} addvarsResult (@dots{})
     ##
     ## The object with variables added.
     ##
@@ -2174,7 +2171,6 @@ classdef (Abstract) tabular
     ## complaint so that the calling class can raise it under its own name.
     ## @var{argNames} carries the caller's own names for the new variables,
     ## which only the public method can read.
-
     ##
     ## @end deftypefn
     function [tbl, errmsg] = addvarsResult (this, argNames, varargin)
@@ -2377,8 +2373,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## movevarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} movevarsResult (@dots{})
     ##
     ## The object with a variable moved.
     ##
@@ -2505,8 +2501,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## renamevarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} renamevarsResult (@dots{})
     ##
     ## The object with variables renamed.
     ##
@@ -2574,8 +2570,8 @@ classdef (Abstract) tabular
       tbl = varsRenamed (tbl, oldNames, newNames);
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## removevarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} removevarsResult (@dots{})
     ##
     ## The object with variables removed.
     ##
@@ -2635,8 +2631,8 @@ classdef (Abstract) tabular
       tbl = varsChanged (tbl);
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## convertvarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} convertvarsResult (@dots{})
     ##
     ## The object with variables converted.
     ##
@@ -2705,8 +2701,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## mergevarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} mergevarsResult (@dots{})
     ##
     ## The object with variables merged.
     ##
@@ -2854,8 +2850,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## splitvarsResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} splitvarsResult (@dots{})
     ##
     ## The object with a variable split.
     ##
@@ -3064,8 +3060,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{TF}, @var{errmsg}] =}
-    ## ismissingResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{TF}, @var{errmsg}] =} ismissingResult (@dots{})
     ##
     ## Which elements of the variables are missing.
     ##
@@ -3373,8 +3369,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{TF}, @var{errmsg}]
-    ## =} rmmissingResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{TF}, @var{errmsg}] =} rmmissingResult (@dots{})
     ##
     ## The object with its incomplete rows or variables removed.
     ##
@@ -3511,8 +3507,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{TF}, @var{errmsg}]
-    ## =} fillmissingResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{TF}, @var{errmsg}] =} fillmissingResult (@dots{})
     ##
     ## The object with its missing values filled.
     ##
@@ -3734,8 +3730,8 @@ classdef (Abstract) tabular
 
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =}
-    ## standardizeMissingResult (@dots{})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{tbl}, @var{errmsg}] =} standardizeMissingResult (@dots{})
     ##
     ## The object with the given values made missing.
     ##
@@ -6846,6 +6842,10 @@ classdef (Abstract) tabular
       endswitch
     endfunction
 
+    ## The names of the custom properties of one scope, in the order they were
+    ## added.  TYPE is 'table' or 'variable'.  A property's type is held under
+    ## the property's own name, so nothing here depends on two containers
+    ## agreeing on an order.
     function names = customPropsOfType (this, type)
       names = {};
       if (isempty (this.CustomProperties))
@@ -7571,8 +7571,8 @@ classdef (Abstract) tabular
       out = this.VariableValues{ix_var};
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {table} {@var{out} =} setvar (@var{tbl},
-    ## @var{varRef}, @var{value})
+    ## -*- texinfo -*-
+    ## @deftypefn {table} {@var{out} =} setvar (@var{tbl}, @var{varRef}, @var{value})
     ##
     ## Set values to an existing or a new variable in table.
     ##
@@ -8282,8 +8282,8 @@ classdef (Abstract) tabular
       endfor
     endfunction
 
-    ## -*- texinfo -*- @deftypefn {tabular} {[@var{name}, @var{entry}] =}
-    ## summaryLabelEntry (@var{obj})
+    ## -*- texinfo -*-
+    ## @deftypefn {tabular} {[@var{name}, @var{entry}] =} summaryLabelEntry (@var{obj})
     ##
     ## The summary entry for the row labels, where the class has one.
     ##
@@ -9006,11 +9006,6 @@ classdef (Abstract) tabular
       endif
     endfunction
 
-    ## Map a variable type name to the ODS cell value type used by 'table2ods'.
-    ## Numeric types become 'float', logical becomes 'boolean', datetime and
-    ## duration map to the native 'date' and 'time' types, and everything else
-    ## (text, categorical, calendarDuration, cell) is written as a 'string'.
-    ## -*- texinfo -*-
     ## The variable-type string a 'datetime' or 'duration' is exported under.
     ##
     ## A zone-aware 'datetime' carries its 'TimeZone' after a space and either
@@ -9029,6 +9024,10 @@ classdef (Abstract) tabular
       endif
     endfunction
 
+    ## Map a variable type name to the ODS cell value type used by 'table2ods'.
+    ## Numeric types become 'float', logical becomes 'boolean', datetime and
+    ## duration map to the native 'date' and 'time' types, and everything else
+    ## (text, categorical, calendarDuration, cell) is written as a 'string'.
     function vt = ods_value_type (typestr)
       ## Row times are tagged by kind ahead of their own type, and are written
       ## as the native date or time cells that variable would be: a
