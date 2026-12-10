@@ -459,8 +459,10 @@
 <table class="table table-striped table-bordered table-sm">
 <thead class="table-primary"><tr><th width="23%"><var>Name</var></th><th width="75%"><var>Value</var></th></tr></thead>
 <tr><td width="23%"><code>'AsArray'</code></td><td width="75%">A logical scalar specifying whether to
- treat a scalar input as a structure array, which allows the fields containing
- data of different sizes.</td></tr>
+ treat <var>S</var> as a structure array, so that each element becomes a row and
+ fields may hold data of different sizes.  It defaults to <code>true</code> for a
+ structure array, which cannot be read with <code>false</code>, and to
+ <code>false</code> for a scalar structure.</td></tr>
 <tr><td width="23%"><code>'RowNames'</code></td><td width="75%">A cell array of character vectors or
  a string array defining the row names of <var>tbl</var>.  The names must be unique
  but not necessarily valid variable names.</td></tr>
@@ -477,7 +479,7 @@
   <a href="table.html">table</a>
 </p>
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/367407d/inst/struct2table.m">struct2table</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/ee4b17a/inst/struct2table.m">struct2table</a>
 </p>
 </div>
         <div class="card rounded my-4">
@@ -534,10 +536,10 @@
                 <pre style="overflow-x: auto; white-space: pre; padding: 0.6rem 0.8rem; margin: 0.3rem 0 0.8rem 0; border: 1px solid #e2e2e2; border-left: 4px solid #b7b7b7; border-radius: 4px; background-color: #fafafa;">ans =
   1x2 table
 
-      Values       Label     
-    ___________    ______    
+      Values        Label      
+    ___________    ________    
 
-    1    2    3    'demo'</pre>
+    1    2    3    {'demo'}</pre>
 
             </div>
           </div>

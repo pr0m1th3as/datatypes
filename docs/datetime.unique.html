@@ -490,16 +490,16 @@
  array <var>A</var>.  However, this syntax is only valid for 2-dimensional
  datetime arrays.
 </p>
-<p> <code>[<var>tblB</var>, <var>ixA</var>, <var>ixB</var>] = unique (&hellip;)</code> also returns
+<p> <code>[<var>B</var>, <var>ixA</var>, <var>ixB</var>] = unique (&hellip;)</code> also returns
  index vectors <var>ixA</var> and <var>ixB</var> using any of the previous syntaxes.
  <var>ixA</var> and <var>ixB</var> map the arrays <var>A</var> and <var>B</var> to one another
  such that <code><var>B</var> = <var>A</var>(<var>ixA</var>)</code> and
  <code><var>A</var> = <var>B</var>(<var>ixB</var>)</code>.  When the <code>'rows'</code> optional
  argument is specified, then <code><var>B</var> = <var>A</var>(<var>ixA</var>,:)</code> and
- <code><var>tblA</var> = <var>tblB</var>(<var>ixB</var>,:)</code>.
+ <code><var>A</var> = <var>B</var>(<var>ixB</var>,:)</code>.
 </p>
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/367407d/inst/datetime.m#L3710">datetime</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/ee4b17a/inst/datetime.m#L3710">datetime</a>
 </p>
 </div>
         <div class="card rounded my-4">

@@ -417,7 +417,7 @@
  categorical vector <var>A</var>.  If <var>A</var> is a matrix,
  <code>mode (<var>A</var>)</code> returns a row vector with the most frequent element
  from each column.  For multidimensional arrays, <code>mode (<var>A</var>)</code>
- operates along the first non-singleton dimension.  <var>B</var> is also a
+ operates along the first non-singleton dimension.  <var>M</var> is also a
  categorical array with the same categories as <var>A</var>.  For multiple
  elements with the same maximum frequency along the operating dimension,
  the element from the category that occurs first in <var>A</var> is returned.
@@ -431,20 +431,20 @@
  sorted categorical vector of all the values with the same maximum
  frequency of the corresponding element of <var>M</var>.
 </p>
-<p> <code><var>B</var> = mode (<var>A</var>, <var>dim</var>)</code> operates along the dimension
+<p> <code><var>M</var> = mode (<var>A</var>, <var>dim</var>)</code> operates along the dimension
  specified by <var>dim</var>.
 </p>
-<p> <code><var>B</var> = mode (<var>A</var>, <var>vecdim</var>)</code> operates on all the
+<p> <code><var>M</var> = mode (<var>A</var>, <var>vecdim</var>)</code> operates on all the
  elements contained in the dimensions specified by <var>vecdim</var>, which
  must be a numeric vector of non-repeating positive integers.  Any values
  in <var>vecdim</var> indexing dimensions larger that the actual array <var>A</var>
  are ignored.
 </p>
-<p> <code><var>C</var> = mode (<var>A</var>, <code>[]</code>, <code>'all'</code>)</code> operates on
- all dimensions and returns the most frequent element in <var>A</var>.
+<p> <code><var>M</var> = mode (<var>A</var>, <code>'all'</code>)</code> operates on all
+ dimensions and returns the most frequent element in <var>A</var>.
 </p>
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/367407d/inst/categorical.m#L3232">categorical</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/ee4b17a/inst/categorical.m#L3232">categorical</a>
 </p>
 </div>
         <div class="card rounded my-4">
