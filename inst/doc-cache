@@ -2136,7 +2136,7 @@ calendarDuration.unique
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1892
+# length: 1883
 calendarDuration: B = unique (A)
 calendarDuration: B = unique (A, setOrder)
 calendarDuration: B = unique (A, occurrence)
@@ -2177,13 +2177,13 @@ placed at any position in the function's argument list after the input
 array A. However, this syntax is only valid for 2-dimensional
 calendarDuration arrays.
 
-[tblB, ixA, ixB] = unique (...) also returns
+[B, ixA, ixB] = unique (...) also returns
 index vectors ixA and ixB using any of the previous syntaxes.
 ixA and ixB map the arrays A and B to one another
 such that B = A(ixA) and
 A = B(ixB). When the 'rows' optional
 argument is specified, then B = A(ixA,:) and
-tblA = tblB(ixB,:).
+A = B(ixB,:).
 
 
 # name: <cell-element>
@@ -3598,9 +3598,9 @@ categorical.ismissing
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1281
-categorical: out = ismissing (C)
-categorical: out = ismissing (C, indicator)
+# length: 1279
+categorical: TF = ismissing (C)
+categorical: TF = ismissing (C, indicator)
 Find missing elements in categorical array.
 
 TF = ismissing (C) returns a logical array TF
@@ -3777,7 +3777,7 @@ TF, which is true, if the categorical array C is
 sorted in ascending order along the dimension dim, and
 false otherwise.
 
-TF = issorted (A, direction) returns a logical
+TF = issorted (C, direction) returns a logical
 scalar TF, which is true, if the categorical array C
 is sorted in the direction specified by direction, and
 false otherwise. direction can be one of the following
@@ -3904,8 +3904,8 @@ categorical.isundefined
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 343
-categorical: out = isundefined (C)
+# length: 342
+categorical: TF = isundefined (C)
 Test for undefined elements in categorical array.
 
 TF = isundefined (C) returns a logical array TF
@@ -4266,7 +4266,7 @@ categorical.median
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1837
+# length: 1833
 categorical: B = median (A)
 categorical: B = median (A, dim)
 categorical: B = median (A, vecdim)
@@ -4293,10 +4293,10 @@ must be a numeric vector of non-repeating positive integers. Any values
 in vecdim indexing dimensions larger that the actual array A
 are ignored.
 
-C = median (A, [], 'all') operates on
-all dimensions and returns the median element in A.
+B = median (A, 'all') operates on all
+dimensions and returns the median element in A.
 
-C = median (..., missingflag) specifies how to
+B = median (..., missingflag) specifies how to
 handle undefined elements in any of the previous syntaxes.
 missingflag must be a character vector or a string scalar with one
 of the following values:
@@ -4507,7 +4507,7 @@ categorical.mode
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1505
+# length: 1501
 categorical: M = mode (A)
 categorical: [M, F] = mode (A)
 categorical: [M, F, C] = mode (A)
@@ -4520,7 +4520,7 @@ M = mode (A) returns the most frequent element in the
 categorical vector A. If A is a matrix,
 mode (A) returns a row vector with the most frequent element
 from each column. For multidimensional arrays, mode (A)
-operates along the first non-singleton dimension. B is also a
+operates along the first non-singleton dimension. M is also a
 categorical array with the same categories as A. For multiple
 elements with the same maximum frequency along the operating dimension,
 the element from the category that occurs first in A is returned.
@@ -4534,17 +4534,17 @@ array C, which has the same size as M and each element is a
 sorted categorical vector of all the values with the same maximum
 frequency of the corresponding element of M.
 
-B = mode (A, dim) operates along the dimension
+M = mode (A, dim) operates along the dimension
 specified by dim.
 
-B = mode (A, vecdim) operates on all the
+M = mode (A, vecdim) operates on all the
 elements contained in the dimensions specified by vecdim, which
 must be a numeric vector of non-repeating positive integers. Any values
 in vecdim indexing dimensions larger that the actual array A
 are ignored.
 
-C = mode (A, [], 'all') operates on
-all dimensions and returns the most frequent element in A.
+M = mode (A, 'all') operates on all
+dimensions and returns the most frequent element in A.
 
 
 # name: <cell-element>
@@ -5382,11 +5382,13 @@ categorical.topkrows
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 2551
+# length: 2648
 categorical: B = topkrows (A, K)
 categorical: B = topkrows (A, K, col)
 categorical: B = topkrows (A, K, direction)
 categorical: B = topkrows (A, K, col, direction)
+categorical: B = topkrows (..., 'MissingPlacement', MP)
+categorical: [B, index] = topkrows (...)
 Top K sorted rows of categorical array.
 
 B = topkrows (A, K) returns the top K rows
@@ -8268,8 +8270,8 @@ datetime.isfinite
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 304
-datetime: out = isfinite (T)
+# length: 303
+datetime: TF = isfinite (T)
 Test for finite elements in datetime array.
 
 TF = isfinite (T) returns a logical array TF of
@@ -8297,8 +8299,8 @@ datetime.isinf
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 226
-datetime: out = isinf (T)
+# length: 225
+datetime: TF = isinf (T)
 Test for infinite elements in datetime array.
 
 TF = isinf (T) returns a logical array TF of the
@@ -10403,7 +10405,7 @@ datetime.unique
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1796
+# length: 1787
 datetime: B = unique (A)
 datetime: B = unique (A, setOrder)
 datetime: B = unique (A, occurrence)
@@ -10444,13 +10446,13 @@ placed at any position in the function's argument list after the input
 array A. However, this syntax is only valid for 2-dimensional
 datetime arrays.
 
-[tblB, ixA, ixB] = unique (...) also returns
+[B, ixA, ixB] = unique (...) also returns
 index vectors ixA and ixB using any of the previous syntaxes.
 ixA and ixB map the arrays A and B to one another
 such that B = A(ixA) and
 A = B(ixB). When the 'rows' optional
 argument is specified, then B = A(ixA,:) and
-tblA = tblB(ixB,:).
+A = B(ixB,:).
 
 
 # name: <cell-element>
@@ -20939,13 +20941,13 @@ string.length
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 218
+# length: 220
 string: N = length (str)
 Length of a string vector.
 
 N = length (str) returns the size of the longest
 dimension of the string array str, unless any of its dimensions
-has zero length, in which case length (D) returns 0.
+has zero length, in which case length (str) returns 0.
 
 
 # name: <cell-element>
@@ -29686,13 +29688,14 @@ timeseries.timeseries
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 2727
+# length: 2761
 timeseries: ts = timeseries ()
 timeseries: ts = timeseries (name)
 timeseries: ts = timeseries (data)
 timeseries: ts = timeseries (data, time)
 timeseries: ts = timeseries (data, time, quality)
 timeseries: ts = timeseries (..., 'Name', name)
+timeseries: ts = timeseries (ts0)
 Create a timeseries object.
 
 ts = timeseries () returns an empty series with no name.
