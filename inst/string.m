@@ -745,6 +745,15 @@ classdef string
     ##
     ## @end deftypefn
     function TF = contains (this, pattern, varargin)
+      ## Dispatch can select this method when only PATTERN is a string.
+      if (! isa (this, 'string'))
+        if (ischar (this) || iscellstr (this))
+          this = string (this);
+        else
+          error ("contains: STR must be a character vector, string array, or cell array of character vectors.");
+        endif
+      endif
+
       ## Check pattern
       if (nargin < 2)
         error ("string.contains: PATTERN is required.");
@@ -780,6 +789,11 @@ classdef string
       TF = false (size (this));
       vid = ! this.isMissing;
       str = this.strs(vid);
+      ## The empty pattern matches every nonmissing input.
+      if (any (cellfun ('isempty', pattern)))
+        TF = vid;
+        return;
+      endif
       if (IgnoreCase)
         for i = 1:numel (pattern)
           idx = strfind (lower (str), lower (pattern{i}));

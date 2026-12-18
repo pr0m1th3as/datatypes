@@ -27,6 +27,7 @@ duration arrays
 string arrays
  string
  strings
+ contains
  convertCharsToStrings
  convertStringsToChars
 table arrays
