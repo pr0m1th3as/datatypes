@@ -41,6 +41,12 @@
 ## last occurrence, as in MATLAB.  Every occurrence is consumed, so none of them
 ## is returned in @var{rem_args}.
 ##
+## @var{arg_list} is read from its first element to its last, and the element
+## after a property name is always its value.  Any other text that matches a
+## property name is taken as that name, even a positional argument or the value
+## of an option not in @var{optarg_names}.  A property name in the last element
+## has no value and is returned in @var{rem_args}.
+##
 ## The following example illustrates how to use @code{parsePairedArguments}
 ## inside a function to parse optional paired arguments for three properties,
 ## namely @qcode{'A'}, @qcode{'B'}, and @qcode{'C'}.
@@ -84,50 +90,35 @@ function [varargout] = parsePairedArguments (optNames, dfValues, args)
     error ("parsePairedArguments: ARG_LIST must be a cell array.");
   endif
 
-  ## Search through all input arguments for Name/Value pairs.  The scan runs
-  ## from the back, where the pairs are, so that leading positional arguments
-  ## are never matched against a property name.
-  foundNames = [];
-  nargs = numel (args);
-  for ii = nargs-1:-1:1
-    ## A pair consumed further back has shortened ARGS, so this position may
-    ## no longer have a value to pair with.
-    if (ii + 1 > numel (args))
-      continue;
+  ## Scan the arguments from first to last for known property names.  The
+  ## argument after a name is its value, so the scan moves by two past a pair
+  ## and by one past anything else, which is left in ARGS.  A property given
+  ## more than once takes its last value, as each one overwrites the previous.
+  varargout = dfValues(:).';
+  found = false (size (args));
+  ii = 1;
+  while (ii < numel (args))
+    name = args{ii};
+    if (isstring (name) && isscalar (name))
+      name = char (name);
     endif
-    tmp_arg = args{ii};
-    if (isstring (tmp_arg))
-      tmp_arg = char (tmp_arg);
+    idx = [];
+    if (ischar (name) && isrow (name))
+      idx = find (strcmpi (name, optNames));
     endif
-    if (ischar (tmp_arg))
-      idx = strcmpi (tmp_arg, optNames);
-      if (any (idx))
-        idx = find (idx);
-        ## A property given more than once keeps the value it was last given.
-        ## Since the scan runs backwards, a name resolved already lies further
-        ## back, so an earlier occurrence is consumed without overwriting it.
-        if (! any (foundNames == idx))
-          varargout{idx} = args{ii+1};
-          foundNames = [foundNames, idx];
-        endif
-        args(ii:ii+1) = [];
-      endif
+    if (isempty (idx))
+      ii += 1;
+    else
+      varargout{idx} = args{ii+1};
+      found(ii:ii+1) = true;
+      ii += 2;
     endif
-  endfor
-
-  ## Find optNames that were not in args and add defaults
-  allNames = 1:numel (optNames);
-  notfound = ! ismember (allNames, foundNames);
-  defNames = optNames(notfound);
-  for ii = 1:numel (defNames)
-    idx = find (strcmpi (defNames{ii}, optNames));
-    varargout{idx} = dfValues{idx};
-  endfor
+  endwhile
+  args(found) = [];
 
   ## Append remaining input arguments in varargout
   if (nargout > optN)
-    idx = optN + 1;
-    varargout{idx} = args(:);
+    varargout{optN+1} = args(:);
   endif
 
 endfunction
@@ -185,6 +176,23 @@ endfunction
 %! assert_equal (b, [1, 2]);
 %! assert_equal (c, 6);
 %! assert_equal (numel (args), 0);
+%!test
+%! [a, b, c, args] = parsePairedArguments (optNames, dfValues, ...
+%!                                         {'A', 'B', 'D', 6});
+%! assert_equal (a, 'B');
+%! assert_equal (b, [1, 2]);
+%! assert_equal (c, 'text');
+%! assert_equal (args, {'D'; 6});
+%!test
+%! [a, b, c, args] = parsePairedArguments (optNames, dfValues, ...
+%!                                         {'A', 'some', 10});
+%! assert_equal (a, 'some');
+%! assert_equal (args, {10});
+%!test
+%! [a, b, c, args] = parsePairedArguments (optNames, dfValues, ...
+%!                                         {'D', 'A'});
+%! assert_equal (a, {3});
+%! assert_equal (args, {'D'; 'A'});
 
 %!error <parsePairedArguments: invalid number of input arguments.> ...
 %! parsePairedArguments (optNames, dfValues)
