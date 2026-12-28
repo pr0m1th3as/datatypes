@@ -4396,3 +4396,57 @@
 ## concatenation takes only text and missing values beside a categorical
 %!error<categorical.cat: cannot concatenate a cell array with a categorical array unless it holds only character vectors.> ...
 %! vertcat (categorical ({'b', 'a'; 'd', 'c'}), {1});
+
+## ismissing leaves out the blanks around a name, as the constructor does
+%!test
+%! A = categorical ({'a', 'NA', ''});
+%! assert_equal (ismissing (A, ' NA '), [false, true, false]);
+%! assert_equal (ismissing (A, {' NA ', 'x'}), [false, true, false]);
+%! assert_equal (ismissing (A, string (' NA ')), [false, true, false]);
+%! assert_equal (ismissing (A, string ('  ')), [false, false, false]);
+%! assert_equal (ismissing (A, '  '), [false, false, true]);
+
+## standardizeMissing
+%!test
+%! A = categorical ({'a', 'NA', 'b', '-'});
+%! B = standardizeMissing (A, 'NA');
+%! assert_equal (cellstr (B), {'a', '<undefined>', 'b', '-'});
+%! assert_equal (categories (B), {'-'; 'a'; 'b'});
+%!test
+%! A = categorical ({'a', 'NA', 'b', '-'});
+%! B = standardizeMissing (A, {'NA', '-'});
+%! assert_equal (cellstr (B), {'a', '<undefined>', 'b', '<undefined>'});
+%! assert_equal (categories (B), {'a'; 'b'});
+%! assert_equal (standardizeMissing (A, string ({'NA', '-'})), B);
+%! assert_equal (standardizeMissing (A, categorical ({'NA', '-'})), B);
+%! assert_equal (standardizeMissing (A, {'NA', 'x'; '-', 'y'}), B);
+%!test
+%! A = categorical ({'a', 'NA', 'b'});
+%! assert_equal (standardizeMissing (A, 'zz'), A);
+%! assert_equal (standardizeMissing (A, ''), A);
+%! assert_equal (standardizeMissing (A, {}), A);
+%! assert_equal (standardizeMissing (A, missing), A);
+%! assert_equal (cellstr (standardizeMissing (A, ' NA ')), ...
+%!               {'a', '<undefined>', 'b'});
+%! assert_equal (cellstr (standardizeMissing (A, string (' NA '))), ...
+%!               {'a', '<undefined>', 'b'});
+%! assert_equal (categories (standardizeMissing (A, string ({'NA', NaN}))), ...
+%!               {'a'; 'b'});
+%!test
+%! A = categorical ({'a', 'b'}, {'a', 'b', 'c'});
+%! assert_equal (categories (standardizeMissing (A, 'b')), {'a'; 'c'});
+%! assert_equal (categories (standardizeMissing (A, 'c')), {'a'; 'b'});
+%!test
+%! A = categorical ({'lo', 'hi', 'lo'}, {'lo', 'hi'}, 'Ordinal', true);
+%! B = standardizeMissing (A, {'lo'});
+%! assert_equal (isundefined (B), [true, false, true]);
+%! assert_equal (categories (B), {'hi'});
+%! assert_equal (isordinal (B), true);
+%!error<categorical.standardizeMissing: INDICATOR is required.> ...
+%! standardizeMissing (categorical ({'a'}))
+%!error<categorical.standardizeMissing: too many input arguments.> ...
+%! standardizeMissing (categorical ({'a'}), missing, 1)
+%!error<categorical.standardizeMissing: INDICATOR specified as a character vector must be a row vector.> ...
+%! standardizeMissing (categorical ({'a'}), ['a'; 'b'])
+%!error<categorical.standardizeMissing: INDICATOR must be a text representation of categories or categorical.> ...
+%! standardizeMissing (categorical ({'a'}), 5)

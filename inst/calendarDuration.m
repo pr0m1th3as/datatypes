@@ -1348,6 +1348,40 @@ classdef calendarDuration
     endfunction
 
     ## -*- texinfo -*-
+    ## @deftypefn {calendarDuration} {@var{B} =} standardizeMissing (@var{A}, @var{indicator})
+    ##
+    ## Replace values of a calendarDuration array with @qcode{NaN}.
+    ##
+    ## @code{@var{B} = standardizeMissing (@var{A}, @var{indicator})} returns
+    ## the calendarDuration array @var{A} with every element equal to a value
+    ## in @var{indicator}, a calendarDuration array of any size, replaced by
+    ## @qcode{NaN}.  Elements are compared as by @code{calendarDuration.eq},
+    ## component by component.  MATLAB does not accept calendarDuration arrays,
+    ## so this method is an Octave extension.
+    ##
+    ## @end deftypefn
+    function B = standardizeMissing (this, varargin)
+      if (nargin < 2)
+        error ("calendarDuration.standardizeMissing: INDICATOR is required.");
+      elseif (nargin > 2)
+        error ("calendarDuration.standardizeMissing: too many input arguments.");
+      endif
+      indicator = varargin{1};
+      if (! (iscalendarduration (indicator) || isa (indicator, 'missing')))
+        error (strcat ("calendarDuration.standardizeMissing: INDICATOR", ...
+                       " must be a 'calendarDuration' array."));
+      endif
+      B = this;
+      if (isa (indicator, 'missing') || isempty (indicator))
+        return;
+      endif
+      TF = ismissing (this, reshape (indicator, [], 1));
+      B.Months(TF) = NaN;
+      B.Days(TF) = NaN;
+      B.Time(TF) = seconds (NaN);
+    endfunction
+
+    ## -*- texinfo -*-
     ## @deftypefn {calendarDuration} {@var{TF} =} isnan (@var{calD})
     ##
     ## Return true for calendar durations that are Not-A-Number.

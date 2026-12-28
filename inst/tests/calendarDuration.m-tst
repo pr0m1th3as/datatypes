@@ -2873,3 +2873,21 @@
 %!error<calendarDuration.subsasgn: 'Format' must only contain characters from the 'yqmwdt' sequence.> ...
 %! A.Format = 'zz'
 
+## standardizeMissing
+%!test
+%! A = [caldays(1), calmonths(1), caldays(3)];
+%! B = standardizeMissing (A, calmonths (1));
+%! assert_equal (ismissing (B), [false, true, false]);
+%! assert_equal (B([1, 3]), A([1, 3]));
+%! assert_equal (isequaln (B(2), caldays (NaN)), true);
+%!test
+%! A = [caldays(1), calmonths(1), caldays(3)];
+%! assert_equal (ismissing (standardizeMissing (A, A([1; 3]))), ...
+%!               [true, false, true]);
+%! assert_equal (standardizeMissing (A, missing), A);
+%!error<calendarDuration.standardizeMissing: INDICATOR is required.> ...
+%! standardizeMissing (caldays (1))
+%!error<calendarDuration.standardizeMissing: too many input arguments.> ...
+%! standardizeMissing (caldays (1), missing, 1)
+%!error<calendarDuration.standardizeMissing: INDICATOR must be a 'calendarDuration' array.> ...
+%! standardizeMissing (caldays (1), days (1))

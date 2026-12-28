@@ -1413,10 +1413,10 @@ classdef categorical
     ## @item Character vectors are read as when constructing a categorical
     ## array: an empty or blank character vector matches the undefined
     ## elements of @var{C}, and any other matches the elements of @var{C} in the
-    ## category of that name.
+    ## category of that name, leading and trailing blanks left out.
     ## @item Strings match only the elements of @var{C} in the category of that
-    ## name, so neither @qcode{""} nor @code{<missing>} matches the undefined
-    ## elements.
+    ## name, read in the same way, so neither @qcode{""} nor @code{<missing>}
+    ## matches the undefined elements.
     ## @item @code{missing} matches the undefined elements of @var{C}.
     ## @item A categorical @var{indicator} matches the elements of @var{C} in
     ## each of its categories, and its undefined elements match the undefined
@@ -1446,7 +1446,7 @@ classdef categorical
             if (all (isspace (indicator)))
               TF = this.isMissing;
             else
-              TF(this == indicator) = true;
+              TF(this == strtrim (indicator)) = true;
             endif
           elseif (iscellstr (indicator))
             ## Empty and blank text names <undefined>
@@ -1454,10 +1454,11 @@ classdef categorical
               if (all (isspace (indicator{i})))
                 TF(this.isMissing) = true;
               else
-                TF(this == indicator{i}) = true;
+                TF(this == strtrim (indicator{i})) = true;
               endif
             endfor
           elseif (isstring (indicator))
+            indicator = strip (indicator);
             ## A string matches category names only
             for i = 1:numel (indicator)
               TF(this == indicator(i)) = true;
@@ -1482,6 +1483,57 @@ classdef categorical
         endif
       else
         TF = this.isMissing;
+      endif
+    endfunction
+
+    ## -*- texinfo -*-
+    ## @deftypefn {categorical} {@var{B} =} standardizeMissing (@var{A}, @var{indicator})
+    ##
+    ## Replace categories of a categorical array with undefined elements.
+    ##
+    ## @code{@var{B} = standardizeMissing (@var{A}, @var{indicator})} returns
+    ## the categorical array @var{A} without the categories named in
+    ## @var{indicator}, whose elements become undefined.  All other categories
+    ## are kept.
+    ##
+    ## @var{indicator} must be a character row vector, a cell array of
+    ## character row vectors, a string array, or a categorical array, which
+    ## names the categories of its elements.  Names that are not categories of
+    ## @var{A} are ignored.  MATLAB accepts no categorical @var{indicator}, so
+    ## this is an Octave extension.
+    ##
+    ## @end deftypefn
+    function B = standardizeMissing (this, varargin)
+      if (nargin < 2)
+        error ("categorical.standardizeMissing: INDICATOR is required.");
+      elseif (nargin > 2)
+        error ("categorical.standardizeMissing: too many input arguments.");
+      endif
+      indicator = varargin{1};
+      if (ischar (indicator))
+        if (! (isrow (indicator) || isempty (indicator)))
+          error (strcat ("categorical.standardizeMissing: INDICATOR", ...
+                         " specified as a character vector must be a row", ...
+                         " vector."));
+        endif
+        names = {strtrim(indicator)};
+      elseif (iscellstr (indicator))
+        names = strtrim (indicator(:));
+      elseif (isstring (indicator))
+        names = strtrim (cellstr (indicator(! ismissing (indicator))));
+      elseif (isa (indicator, 'categorical'))
+        names = indicator.cats(unique (indicator.code(! indicator.isMissing)));
+      elseif (isa (indicator, 'missing'))
+        names = {};
+      else
+        error (strcat ("categorical.standardizeMissing: INDICATOR must", ...
+                       " be a text representation of categories or", ...
+                       " categorical."));
+      endif
+      B = this;
+      names = names(ismember (names, this.cats));
+      if (! isempty (names))
+        B = removecats (this, names);
       endif
     endfunction
 

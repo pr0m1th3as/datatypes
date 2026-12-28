@@ -3104,18 +3104,17 @@ classdef datetime
           TF = isnan (this.Year);
         elseif (isvector (indicator))
           if (isa (indicator, 'datetime'))
+            if (isempty (this.TimeZone) != isempty (indicator.TimeZone))
+              error (strcat ("datetime.ismissing: cannot compare a", ...
+                             " datetime array with a time zone to one", ...
+                             " without a time zone."));
+            endif
             for i = 1:numel (indicator.Year)
               if (isnan (indicator.Year(i)))
                 TF(isnan (this.Year)) = true;
-                continue;
+              else
+                TF |= (this == subset (indicator, i));
               endif
-              is_eq = indicator.Year(i)   == this.Year   & ...
-                      indicator.Month(i)  == this.Month  & ...
-                      indicator.Day(i)    == this.Day    & ...
-                      indicator.Hour(i)   == this.Hour   & ...
-                      indicator.Minute(i) == this.Minute & ...
-                      indicator.Second(i) == this.Second;
-              TF(is_eq) = true;
             endfor
           else
             error ("datetime.ismissing: INDICATOR must be a 'datetime' array.");
@@ -3126,6 +3125,45 @@ classdef datetime
       else
         TF = isnan (this.Year);
       endif
+    endfunction
+
+    ## -*- texinfo -*-
+    ## @deftypefn {datetime} {@var{B} =} standardizeMissing (@var{A}, @var{indicator})
+    ##
+    ## Replace values of a datetime array with Not-A-Time.
+    ##
+    ## @code{@var{B} = standardizeMissing (@var{A}, @var{indicator})} returns
+    ## the datetime array @var{A} with every element equal to a value in
+    ## @var{indicator}, a datetime array of any size, replaced by @code{NaT}.
+    ## Elements are compared as by @code{datetime.eq}, so either both arrays
+    ## have a time zone or neither has.
+    ##
+    ## @end deftypefn
+    function B = standardizeMissing (this, varargin)
+      if (nargin < 2)
+        error ("datetime.standardizeMissing: INDICATOR is required.");
+      elseif (nargin > 2)
+        error ("datetime.standardizeMissing: too many input arguments.");
+      endif
+      indicator = varargin{1};
+      if (! (isa (indicator, 'datetime') || isa (indicator, 'missing')))
+        error (strcat ("datetime.standardizeMissing: INDICATOR must be a", ...
+                       " 'datetime' array."));
+      endif
+      B = this;
+      if (isa (indicator, 'missing') || isempty (indicator))
+        return;
+      endif
+      if (isempty (this.TimeZone) != isempty (indicator.TimeZone))
+        error (strcat ("datetime.standardizeMissing: cannot compare a", ...
+                       " datetime array with a time zone to one without a", ...
+                       " time zone."));
+      endif
+      TF = ismissing (this, reshape (indicator, [], 1));
+      B.Year(TF) = NaN;    B.Month(TF) = NaN;
+      B.Day(TF) = NaN;     B.Hour(TF) = NaN;
+      B.Minute(TF) = NaN;  B.Second(TF) = NaN;
+      B.Offset(TF) = NaN;
     endfunction
 
     ## -*- texinfo -*-

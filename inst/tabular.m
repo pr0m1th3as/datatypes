@@ -10631,7 +10631,7 @@ function v = std_apply_indicator (v, ind)
     endif
   elseif (isa (v, 'categorical'))
     if (! isempty (ind.txt))
-      v(ismember (cellstr (v), ind.txt)) = categorical (missing);
+      v = standardizeMissing (v, ind.txt);
     endif
   elseif (isa (v, 'duration'))
     if (! isempty (ind.dur))

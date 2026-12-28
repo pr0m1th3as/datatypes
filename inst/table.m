@@ -3354,6 +3354,7 @@ classdef table < tabular
     ## @qcode{''} for cell arrays of character vectors, @code{<missing>} for
     ## @code{string}, @code{<undefined>} for @code{categorical}, and
     ## @code{NaT} for @code{datetime}).
+    ## The categories replaced are removed from a @code{categorical} variable.
     ##
     ## @var{indicator} may be a numeric scalar or vector, a character vector, a
     ## @code{string} array, a cell array of character vectors, a

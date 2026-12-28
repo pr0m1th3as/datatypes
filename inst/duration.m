@@ -1342,6 +1342,34 @@ classdef duration
     endfunction
 
     ## -*- texinfo -*-
+    ## @deftypefn {duration} {@var{B} =} standardizeMissing (@var{A}, @var{indicator})
+    ##
+    ## Replace values of a duration array with @qcode{NaN}.
+    ##
+    ## @code{@var{B} = standardizeMissing (@var{A}, @var{indicator})} returns
+    ## the duration array @var{A} with every element equal to a value in
+    ## @var{indicator}, a duration array of any size, replaced by @qcode{NaN}.
+    ##
+    ## @end deftypefn
+    function B = standardizeMissing (this, varargin)
+      if (nargin < 2)
+        error ("duration.standardizeMissing: INDICATOR is required.");
+      elseif (nargin > 2)
+        error ("duration.standardizeMissing: too many input arguments.");
+      endif
+      indicator = varargin{1};
+      if (! (isa (indicator, 'duration') || isa (indicator, 'missing')))
+        error (strcat ("duration.standardizeMissing: INDICATOR must be a", ...
+                       " 'duration' array."));
+      endif
+      B = this;
+      if (isa (indicator, 'missing') || isempty (indicator))
+        return;
+      endif
+      B.Millis(ismissing (this, reshape (indicator, [], 1))) = NaN;
+    endfunction
+
+    ## -*- texinfo -*-
     ## @deftypefn {duration} {@var{TF} =} isnan (@var{D})
     ##
     ## Return true for duration elements that are Not-A-Number.

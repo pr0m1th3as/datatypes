@@ -6646,6 +6646,7 @@
 %! T = table (categorical ({'a'; 'NA'; 'c'}), 'VariableNames', {'c'});
 %! R = standardizeMissing (T, {'NA'});
 %! assert_equal (ismissing (R.c), [false; true; false]);
+%! assert_equal (categories (R.c), {'a'; 'c'});
 %!test  # a cell indicator mixes numeric and text across a mixed table
 %! T = table ([1; 5; 99], {'a'; 'x'; 'c'}, 'VariableNames', {'n', 't'});
 %! R = standardizeMissing (T, {99, 'x'});
