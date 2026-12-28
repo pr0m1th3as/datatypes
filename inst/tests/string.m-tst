@@ -232,6 +232,15 @@
 %!test
 %! str = [string({'Andreas', 'Thomas'}), missing, string('Collin')];
 %! assert_equal (count (str, 'a', 'IgnoreCase', true), [2, 1, 0, 0]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (count (str, ''), [4, 1, 0]);
+%! assert_equal (count (str, string ('')), [4, 1, 0]);
+%! assert_equal (count (str, '', 'IgnoreCase', true), [4, 1, 0]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (count (str, string (NaN)), [0, 0, 0]);
+%! assert_equal (count (str, string ({'P', NaN})), [1, 0, 0]);
 %!error<string.count: PATTERN is required.> count (string)
 %!error<string.count: PATTERN must be a character vector, a string array, or cell array of character vectors.> ...
 %! count (string ('a'), 1)
@@ -338,6 +347,15 @@
 %! str = string ({'Anne', 'Elizabeth', 'Marianne', '"Tracy'});
 %! TF = contains (str, {'anne', 'Anne'}, 'IgnoreCase', false);
 %! assert_equal (TF, [true, false, true, false]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (contains (str, ''), [true, true, false]);
+%! assert_equal (contains (str, string ('')), [true, true, false]);
+%! assert_equal (contains (str, '', 'IgnoreCase', true), [true, true, false]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (contains (str, string (NaN)), false (1, 3));
+%! assert_equal (contains (str, string ({'P', NaN})), [true, false, false]);
 %!error<string.contains: PATTERN is required.> contains (string)
 %!error<string.contains: PATTERN must be a character vector, a string array, or cell array of character vectors.> ...
 %! contains (string ('a'), 1)
@@ -370,6 +388,15 @@
 %! str = string ({'a.doc', 'b.odt', 'c.doc', 'd.ods'});
 %! TF = endsWith (str, {'odt', 'ODS'}, 'IgnoreCase', true);
 %! assert_equal (TF, [false, true, false, true]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (endsWith (str, ''), [true, true, false]);
+%! assert_equal (endsWith (str, string ('')), [true, true, false]);
+%! assert_equal (endsWith (str, '', 'IgnoreCase', true), [true, true, false]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (endsWith (str, string (NaN)), false (1, 3));
+%! assert_equal (endsWith (str, string ({'S', NaN})), [true, false, false]);
 %!error<string.endsWith: PATTERN is required.> endsWith (string)
 %!error<string.endsWith: PATTERN must be a character vector, a string array, or cell array of character vectors.> ...
 %! endsWith (string ('a'), 1)
@@ -402,6 +429,15 @@
 %! str = string ({'ball', 'base', 'Balkan', 'bison'});
 %! TF = startsWith (str, {'ba', 'Bi'}, 'IgnoreCase', true);
 %! assert_equal (TF, [true, true, true, true]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (startsWith (str, ''), [true, true, false]);
+%! assert_equal (startsWith (str, string ('')), [true, true, false]);
+%! assert_equal (startsWith (str, '', 'IgnoreCase', true), [true, true, false]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (startsWith (str, string (NaN)), false (1, 3));
+%! assert_equal (startsWith (str, string ({'G', NaN})), [true, false, false]);
 %!error<string.startsWith: PATTERN is required.> startsWith (string)
 %!error<string.startsWith: PATTERN must be a character vector, a string array, or cell array of character vectors.> ...
 %! startsWith (string ('a'), 1)
@@ -442,6 +478,15 @@
 %! str = string ({'Mercury', 'Venus', 'Earth', 'Mars'});
 %! TF = matches (str, {'earth', 'mercury'}, 'IgnoreCase', true);
 %! assert_equal (TF, [true, false, true, false]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (matches (str, ''), [false, true, false]);
+%! assert_equal (matches (str, string ('')), [false, true, false]);
+%! assert_equal (matches (str, '', 'IgnoreCase', true), [false, true, false]);
+%!test
+%! str = string ({'GPS', '', NaN});
+%! assert_equal (matches (str, string (NaN)), false (1, 3));
+%! assert_equal (matches (str, string ({'GPS', NaN})), [true, false, false]);
 %!error<string.matches: PATTERN is required.> matches (string)
 %!error<string.matches: PATTERN must be a character vector, a string array, or cell array of character vectors.> ...
 %! matches (string ('a'), 1)

@@ -618,7 +618,10 @@ classdef string
       ## Check pattern
       if (nargin < 2)
         error ("string.count: PATTERN is required.");
-      elseif (ischar (pattern) || isstring (pattern))
+      elseif (isstring (pattern))
+        ## A missing pattern matches nothing
+        pattern = pattern.strs(! pattern.isMissing);
+      elseif (ischar (pattern))
         pattern = cellstr (pattern);
       elseif (! iscellstr (pattern))
         error (strcat ("string.count: PATTERN must be a character vector,", ...
@@ -648,7 +651,10 @@ classdef string
       out = zeros (size (this));
       vid = ! this.isMissing;
       str = this.strs(vid);
-      if (IgnoreCase)
+      if (! isempty (pattern) && all (cellfun ('isempty', pattern(:))))
+        ## An empty pattern occurs before every character and at the end
+        out(vid) = strlength (this)(vid) + 1;
+      elseif (IgnoreCase)
         for i = 1:numel (pattern)
           out(vid) += cellfun ('numel', ...
                                strfind (lower (str), lower (pattern{i})));
@@ -748,7 +754,10 @@ classdef string
       ## Check pattern
       if (nargin < 2)
         error ("string.contains: PATTERN is required.");
-      elseif (ischar (pattern) || isstring (pattern))
+      elseif (isstring (pattern))
+        ## A missing pattern matches nothing
+        pattern = pattern.strs(! pattern.isMissing);
+      elseif (ischar (pattern))
         pattern = cellstr (pattern);
       elseif (! iscellstr (pattern))
         error (strcat ("string.contains: PATTERN must be a character", ...
@@ -780,7 +789,10 @@ classdef string
       TF = false (size (this));
       vid = ! this.isMissing;
       str = this.strs(vid);
-      if (IgnoreCase)
+      if (any (cellfun ('isempty', pattern)))
+        ## An empty pattern occurs in every nonmissing element
+        TF = vid;
+      elseif (IgnoreCase)
         for i = 1:numel (pattern)
           idx = strfind (lower (str), lower (pattern{i}));
           TF(vid) |= ! cellfun ('isempty', idx);
@@ -815,7 +827,10 @@ classdef string
       ## Check pattern
       if (nargin < 2)
         error ("string.endsWith: PATTERN is required.");
-      elseif (ischar (pattern) || isstring (pattern))
+      elseif (isstring (pattern))
+        ## A missing pattern matches nothing
+        pattern = pattern.strs(! pattern.isMissing);
+      elseif (ischar (pattern))
         pattern = cellstr (pattern);
       elseif (! iscellstr (pattern))
         error (strcat ("string.endsWith: PATTERN must be a character", ...
@@ -883,7 +898,10 @@ classdef string
       ## Check pattern
       if (nargin < 2)
         error ("string.startsWith: PATTERN is required.");
-      elseif (ischar (pattern) || isstring (pattern))
+      elseif (isstring (pattern))
+        ## A missing pattern matches nothing
+        pattern = pattern.strs(! pattern.isMissing);
+      elseif (ischar (pattern))
         pattern = cellstr (pattern);
       elseif (! iscellstr (pattern))
         error (strcat ("string.startsWith: PATTERN must be a character", ...
@@ -948,7 +966,10 @@ classdef string
       ## Check pattern
       if (nargin < 2)
         error ("string.matches: PATTERN is required.");
-      elseif (ischar (pattern) || isstring (pattern))
+      elseif (isstring (pattern))
+        ## A missing pattern matches nothing
+        pattern = pattern.strs(! pattern.isMissing);
+      elseif (ischar (pattern))
         pattern = cellstr (pattern);
       elseif (! iscellstr (pattern))
         error (strcat ("string.matches: PATTERN must be a character", ...
