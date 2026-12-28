@@ -461,6 +461,12 @@
  last occurrence, as in MATLAB.  Every occurrence is consumed, so none of them
  is returned in <var>rem_args</var>.
 </p>
+<p> <var>arg_list</var> is read from its first element to its last, and the element
+ after a property name is always its value.  Any other text that matches a
+ property name is taken as that name, even a positional argument or the value
+ of an option not in <var>optarg_names</var>.  A property name in the last element
+ has no value and is returned in <var>rem_args</var>.
+</p>
 <p> The following example illustrates how to use <code>parsePairedArguments</code>
  inside a function to parse optional paired arguments for three properties,
  namely <code>'A'</code>, <code>'B'</code>, and <code>'C'</code>.
@@ -475,7 +481,7 @@
 </pre></td></tr></table>
 
 <p><strong>Source Code: </strong>
-  <a href="https://github.com/pr0m1th3as/datatypes/blob/ee4b17a/inst/parsePairedArguments.m">parsePairedArguments</a>
+  <a href="https://github.com/pr0m1th3as/datatypes/blob/4eb1b45/inst/parsePairedArguments.m">parsePairedArguments</a>
 </p>
 </div>
 
