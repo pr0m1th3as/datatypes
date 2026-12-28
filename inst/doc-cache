@@ -18770,7 +18770,7 @@ parsePairedArguments
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1575
+# length: 1907
 datatypes: [optarg_1, ..., optarg_N] = parsePairedArguments (optarg_names, default_values, arg_list)
 datatypes: [optarg_1, ..., optarg_N, rem_args] = parsePairedArguments (optarg_names, default_values, arg_list)
 Parse optional paired arguments from variable argument list.
@@ -18792,6 +18792,12 @@ Each property name specified by optarg_names is case insensitive.
 A property specified more than once in arg_list takes the value of its
 last occurrence, as in MATLAB. Every occurrence is consumed, so none of them
 is returned in rem_args.
+
+arg_list is read from its first element to its last, and the element
+after a property name is always its value. Any other text that matches a
+property name is taken as that name, even a positional argument or the value
+of an option not in optarg_names. A property name in the last element
+has no value and is returned in rem_args.
 
 The following example illustrates how to use parsePairedArguments
 inside a function to parse optional paired arguments for three properties,
@@ -22370,7 +22376,7 @@ struct2table
 # name: <cell-element>
 # type: sq_string
 # elements: 1
-# length: 1281
+# length: 1401
 datatypes: tbl = struct2table (S)
 datatypes: tbl = struct2table (S, Name, Value)
 Convert a structure array to a table.
@@ -22389,8 +22395,10 @@ Name-Value paired arguments.
 
 Name Value
 'AsArray' A logical scalar specifying whether to
-treat a scalar input as a structure array, which allows the fields containing
-data of different sizes.
+treat S as a structure array, so that each element becomes a row and
+fields may hold data of different sizes. It defaults to true for a
+structure array, which cannot be read with false, and to
+false for a scalar structure.
 'RowNames' A cell array of character vectors or
 a string array defining the row names of tbl. The names must be unique
 but not necessarily valid variable names.
