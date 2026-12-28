@@ -7,6 +7,6 @@ Title: Data Types for GNU Octave
 Description: A package for providing extra data types
  and related functionality for GNU Octave.
 Categories: Datatypes
-Depends: octave (>= 11.1.0)
+Depends: octave (>= 12.0.0)
 Url: https://github.com/pr0m1th3as/datatypes
 Tracker: https://github.com/pr0m1th3as/datatypes/issues

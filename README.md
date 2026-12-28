@@ -63,9 +63,11 @@ To install the latest release, you need Octave (>=11.1.0) installed on your syst
 
   `pkg install "https://github.com/pr0m1th3as/datatypes/releases/download/release-1.6.4/datatypes-1.6.4.tar.gz"`
 
-**Development version:** the `main` branch is being changed to work with the new `string` type that is going into core Octave. Until Octave 12 is released, it may not install, load or work properly, on any version of Octave. Please use the latest release instead. To test the development version anyway, type:
+**Development version:** the `main` branch needs a development build of Octave 12, and is being changed to work with the new `string` type that is going into core Octave. Until Octave 12 is released, it may not install, load or work properly, on any version of Octave. Please use the latest release instead. To test the development version anyway, type:
 
   `pkg install "https://github.com/pr0m1th3as/datatypes/archive/refs/heads/main.zip"`
+
+**Contributors:** until Octave 12 is released, the automatic tests are switched off. Pull requests are still welcome, but reviews may take longer. Please mention the version of Octave you tested your change with. Changes to the `string` class cannot be accepted, as it is moving to core Octave.
 
 Load the package by typing
 
