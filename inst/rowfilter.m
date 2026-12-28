@@ -167,9 +167,8 @@ classdef rowfilter
           if (isobject (arg))
             mc = metaclass (arg);
             plist = mc.PropertyList;
-            k = find (cellfun (@(p) strcmp (p.Name, 'VariableNames'), ...
-                               plist), 1);
-            if (! strcmp (plist{k}.GetAccess, 'public'))
+            k = find (strcmp ({plist.Name}, 'VariableNames'), 1);
+            if (! strcmp (plist(k).GetAccess, 'public'))
               error (strcat ("rowfilter: the 'VariableNames' property of", ...
                              " class '%s' is not public."), class (arg));
             endif
