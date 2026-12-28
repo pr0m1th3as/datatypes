@@ -1,50 +1,41 @@
-Summary of important user-visible changes for datatypes 1.6.3:
+Summary of important user-visible changes for datatypes 1.6.4:
 --------------------------------------------------------------
 
- This patch release fixes text files with a blank field in a numeric
- column, which failed to load since 1.4.0, makes `readtable` and
- `csv2table` read more text files as MATLAB does, and lets other packages
- translate a `rowfilter`, for example into SQL.  One change can break
- existing code; see below.
+ This patch release fixes `struct2table`, tables made from row names alone,
+ and the search methods of `string` for empty and missing patterns, and makes
+ row operations on wide tables faster.
 
- ** `readtable` and `csv2table` read a blank field in a numeric column as
-    `NaN`; since 1.4.0 such a file failed with "inconsistent sizes between
-    variables".  Beside a large integer the column is read as double, with
-    a warning.
+ ** `contains` and `count` find an empty pattern in a string array, as in
+    MATLAB: `contains (string ('GPS'), '')` is true, where it was false.
+    Found by @fniles (PR #59).
 
- ** `readtable` detects the delimiter of every text file, `.csv` included,
-    among tab, comma, semicolon, bar and space, on the line holding the
-    variable names; it used to take a comma, so other files read as one
-    column.
+ ** `startsWith`, `endsWith` and `matches` match nothing with a missing
+    pattern, as in MATLAB, where it was taken as empty text.
 
- ** `readtable` finds a bare file name on the load path when it is not in
-    the current folder, and warns with the full name of the file read.
+ ** `struct2table` makes a cell variable only of a field whose values cannot
+    be joined; one such field used to turn every variable into a cell
+    (issue #60).  A field of text becomes a cellstr, and a field holding a
+    value of other than one row a cell variable, as in MATLAB.
 
- ** `readtable` and `csv2table` take the number of columns from the line
-    holding the variable names; a line skipped by `NumHeaderLines` used to
-    set it, so columns were lost or an empty one added.  An empty variable
-    name becomes `VarN`, where it was `x` or an error.
+ ** `struct2table` refuses a structure array with `'AsArray'` false, which
+    kept only its first element, and one of more than one row and column.  A
+    structure without fields gives an empty table, where it raised an error,
+    and `'AsArray'` must be a logical or numeric scalar; text such as
+    `'false'` was taken as true.
 
- ** `readtable` and `csv2table` skip a UTF-8 byte order mark, which ended
-    up in the first variable name and broke a quoted one.
+ ** `table ('RowNames', NAMES)` with no variables makes a table of one row
+    per name, as in MATLAB; it raised an error.  `struct2table` of a
+    structure without fields takes its rows from `'RowNames'` the same way.
 
- ** `readtable` and `csv2table` drop an empty last column left by a
-    trailing delimiter and skip a rule line of hyphens under the names, so
-    a Markdown table reads as its columns.  A `NumHeaderLines` that is not
-    a non-negative integer is refused.
+ ** `parsePairedArguments` no longer takes the value of one option for the
+    name of another when an unknown option follows it, and is twice as fast.
+    Text at the start of the list that matches an option name is now taken
+    as that option.
 
- ** `rowfilter` takes its variable names from the `VariableNames` field of
-    a struct or property of an object, such as a table's `Properties`.
-    The new `expressionTree` returns its condition as a tree of structs;
-    inequality and negation are shown and stored as `!=` and `!`.
+ ** Row operations on tables with many variables, such as indexing rows,
+    deleting them and `sortrows`, are up to twice as fast, and so is
+    `height`.
 
- ** Deliberate deviation from MATLAB: a rule line of hyphens under the
-    variable names is skipped above text data too, where MATLAB keeps it
-    as a row of data.
-
-
-Backwards incompatible improvements:
-
- ** `readtable` and `csv2table` remove the spaces around unquoted fields
-    and variable names, as MATLAB does; text such as `" abc"` used to keep
-    them.
+ ** Help texts: call forms that did not match the methods are corrected in
+    `calendarDuration`, `categorical`, `datetime`, `string` and
+    `timeseries`.
