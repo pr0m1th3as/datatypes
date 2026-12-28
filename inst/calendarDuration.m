@@ -1382,6 +1382,53 @@ classdef calendarDuration
     endfunction
 
     ## -*- texinfo -*-
+    ## @deftypefn  {calendarDuration} {@var{B} =} fillmissing (@var{A}, @qcode{'constant'}, @var{val})
+    ## @deftypefnx {calendarDuration} {@var{B} =} fillmissing (@var{A}, @var{method})
+    ## @deftypefnx {calendarDuration} {@var{B} =} fillmissing (@var{A}, @var{fcn}, @var{window})
+    ## @deftypefnx {calendarDuration} {@var{B} =} fillmissing (@dots{}, @var{dim})
+    ## @deftypefnx {calendarDuration} {@var{B} =} fillmissing (@dots{}, @var{Name}, @var{Value})
+    ## @deftypefnx {calendarDuration} {[@var{B}, @var{TF}] =} fillmissing (@dots{})
+    ##
+    ## Fill the missing elements of a calendarDuration array.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, 'constant', @var{val})} fills them
+    ## with @var{val}, a calendarDuration array, either a scalar or with one
+    ## value for each vector along the operating dimension.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{method})} fills them from the
+    ## other elements of @var{A}, where @var{method} is @qcode{'previous'},
+    ## @qcode{'next'}, or @qcode{'nearest'}.  The moving-window methods of the
+    ## core function are not supported.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{fcn}, @var{window})} calls the
+    ## function handle @var{fcn} for each gap as
+    ## @code{@var{fcn} (@var{x}, @var{t}, @var{q})}, where @var{x} is a column
+    ## of the elements of @var{A} in the window around the gap, @var{t} their
+    ## sample points, and @var{q} the sample points of the gap.  It must return
+    ## a calendarDuration array with one value or one for each element of the
+    ## gap.
+    ##
+    ## The operating dimension @var{dim}, the options @qcode{'EndValues'},
+    ## @qcode{'MaxGap'}, @qcode{'MissingLocations'}, and @qcode{'SamplePoints'},
+    ## and the logical array @var{TF} of the filled elements are those of the
+    ## core function @code{fillmissing}.  A constant for @qcode{'EndValues'} is
+    ## a calendarDuration array.
+    ##
+    ## @qcode{'SamplePoints'} can be a datetime or duration array.  @var{window}
+    ## and @qcode{'MaxGap'} are then durations, and with datetime sample points
+    ## @qcode{'MaxGap'} can also be a calendarDuration scalar.
+    ##
+    ## @seealso{fillmissing, calendarDuration.ismissing,
+    ## calendarDuration.standardizeMissing}
+    ## @end deftypefn
+    function [B, TF] = fillmissing (this, varargin)
+      [B, TF, errmsg] = __fillmissing__ (this, varargin{:});
+      if (! isempty (errmsg))
+        error ("calendarDuration.fillmissing: %s", errmsg);
+      endif
+    endfunction
+
+    ## -*- texinfo -*-
     ## @deftypefn {calendarDuration} {@var{TF} =} isnan (@var{calD})
     ##
     ## Return true for calendar durations that are Not-A-Number.

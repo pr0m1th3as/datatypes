@@ -3167,6 +3167,56 @@ classdef datetime
     endfunction
 
     ## -*- texinfo -*-
+    ## @deftypefn  {datetime} {@var{B} =} fillmissing (@var{A}, @qcode{'constant'}, @var{val})
+    ## @deftypefnx {datetime} {@var{B} =} fillmissing (@var{A}, @var{method})
+    ## @deftypefnx {datetime} {@var{B} =} fillmissing (@var{A}, @var{fcn}, @var{window})
+    ## @deftypefnx {datetime} {@var{B} =} fillmissing (@dots{}, @var{dim})
+    ## @deftypefnx {datetime} {@var{B} =} fillmissing (@dots{}, @var{Name}, @var{Value})
+    ## @deftypefnx {datetime} {[@var{B}, @var{TF}] =} fillmissing (@dots{})
+    ##
+    ## Fill the Not-A-Time elements of a datetime array.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, 'constant', @var{val})} fills them
+    ## with @var{val}, a datetime array, either a scalar or with one value for
+    ## each vector along the operating dimension.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{method})} fills them from the
+    ## other elements of @var{A}, where @var{method} is @qcode{'previous'},
+    ## @qcode{'next'}, or @qcode{'nearest'}, or one of @qcode{'linear'},
+    ## @qcode{'spline'}, @qcode{'pchip'}, and @qcode{'makima'} to interpolate.
+    ## The moving-window methods of the core function are not supported.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{fcn}, @var{window})} calls the
+    ## function handle @var{fcn} for each gap as
+    ## @code{@var{fcn} (@var{x}, @var{t}, @var{q})}, where @var{x} is a column
+    ## of the elements of @var{A} in the window around the gap, @var{t} their
+    ## sample points, and @var{q} the sample points of the gap.  It must return
+    ## a datetime array with one value or one for each element of the gap.
+    ##
+    ## The operating dimension @var{dim}, the options @qcode{'EndValues'},
+    ## @qcode{'MaxGap'}, @qcode{'MissingLocations'}, and @qcode{'SamplePoints'},
+    ## and the logical array @var{TF} of the filled elements are those of the
+    ## core function @code{fillmissing}.  A constant for @qcode{'EndValues'} is
+    ## a datetime array.
+    ##
+    ## @qcode{'SamplePoints'} can be a datetime or duration array.  @var{window}
+    ## and @qcode{'MaxGap'} are then durations, and with datetime sample points
+    ## @qcode{'MaxGap'} can also be a calendarDuration scalar.  Numeric and cell
+    ## arrays can also be filled with such sample points.
+    ##
+    ## Gaps are interpolated in elapsed time, so an array with a time zone is
+    ## filled correctly across a change to or from daylight saving time.
+    ##
+    ## @seealso{fillmissing, datetime.ismissing, datetime.standardizeMissing}
+    ## @end deftypefn
+    function [B, TF] = fillmissing (this, varargin)
+      [B, TF, errmsg] = __fillmissing__ (this, varargin{:});
+      if (! isempty (errmsg))
+        error ("datetime.fillmissing: %s", errmsg);
+      endif
+    endfunction
+
+    ## -*- texinfo -*-
     ## @deftypefn {datetime} {@var{TF} =} isnat (@var{T})
     ##
     ## Test for Not-A-Time elements in datetime array.

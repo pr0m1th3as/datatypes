@@ -1370,6 +1370,57 @@ classdef duration
     endfunction
 
     ## -*- texinfo -*-
+    ## @deftypefn  {duration} {@var{B} =} fillmissing (@var{A}, @qcode{'constant'}, @var{val})
+    ## @deftypefnx {duration} {@var{B} =} fillmissing (@var{A}, @var{method})
+    ## @deftypefnx {duration} {@var{B} =} fillmissing (@var{A}, @var{fcn}, @var{window})
+    ## @deftypefnx {duration} {@var{B} =} fillmissing (@dots{}, @var{dim})
+    ## @deftypefnx {duration} {@var{B} =} fillmissing (@dots{}, @var{Name}, @var{Value})
+    ## @deftypefnx {duration} {[@var{B}, @var{TF}] =} fillmissing (@dots{})
+    ##
+    ## Fill the missing elements of a duration array.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, 'constant', @var{val})} fills them
+    ## with @var{val}, a duration array, either a scalar or with one value for
+    ## each vector along the operating dimension.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{method})} fills them from the
+    ## other elements of @var{A}, where @var{method} is @qcode{'previous'},
+    ## @qcode{'next'}, or @qcode{'nearest'}, or one of @qcode{'linear'},
+    ## @qcode{'spline'}, @qcode{'pchip'}, and @qcode{'makima'} to interpolate.
+    ## The moving-window methods of the core function are not supported.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{fcn}, @var{window})} calls the
+    ## function handle @var{fcn} for each gap as
+    ## @code{@var{fcn} (@var{x}, @var{t}, @var{q})}, where @var{x} is a column
+    ## of the elements of @var{A} in the window around the gap, @var{t} their
+    ## sample points, and @var{q} the sample points of the gap.  It must return
+    ## a duration array with one value or one for each element of the gap.
+    ##
+    ## The operating dimension @var{dim}, the options @qcode{'EndValues'},
+    ## @qcode{'MaxGap'}, @qcode{'MissingLocations'}, and @qcode{'SamplePoints'},
+    ## and the logical array @var{TF} of the filled elements are those of the
+    ## core function @code{fillmissing}.  A constant for @qcode{'EndValues'} is
+    ## a duration array.
+    ##
+    ## @qcode{'SamplePoints'} can be a datetime or duration array.  @var{window}
+    ## and @qcode{'MaxGap'} are then durations, and with datetime sample points
+    ## @qcode{'MaxGap'} can also be a calendarDuration scalar.  Numeric and cell
+    ## arrays can also be filled with such sample points.
+    ##
+    ## Matlab compatibility: a number is not accepted in place of a duration,
+    ## since it has no unit.  MATLAB reads a number that @var{fcn} returns as
+    ## days.
+    ##
+    ## @seealso{fillmissing, duration.ismissing, duration.standardizeMissing}
+    ## @end deftypefn
+    function [B, TF] = fillmissing (this, varargin)
+      [B, TF, errmsg] = __fillmissing__ (this, varargin{:});
+      if (! isempty (errmsg))
+        error ("duration.fillmissing: %s", errmsg);
+      endif
+    endfunction
+
+    ## -*- texinfo -*-
     ## @deftypefn {duration} {@var{TF} =} isnan (@var{D})
     ##
     ## Return true for duration elements that are Not-A-Number.

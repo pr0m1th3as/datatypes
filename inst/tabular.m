@@ -10430,6 +10430,9 @@ function [col, filled] = apply_end_values (col, col0, m, filled, ...
     endswitch
   else
     try
+      if (! is_fill_class (endVals, col))
+        error ("incompatible");
+      endif
       col(head | tail) = endVals;
     catch
       error (strcat ("%s.fillmissing: the 'EndValues' constant", ...
@@ -10468,14 +10471,28 @@ function [v, filled] = fill_constant (v, M, fv, varname, cls)
       elseif (! (iscellstr (fv) && isscalar (fv)))
         error ("incompatible");
       endif
-      v(M) = fv;
-    else
-      v(M) = fv;
+    elseif (! is_fill_class (fv, v))
+      error ("incompatible");
     endif
+    v(M) = fv;
   catch
     error (strcat ("%s.fillmissing: the fill value is incompatible", ...
                    " with variable '%s'."), cls, varname);
   end_try_catch
+endfunction
+
+## False if the class of X rules it out as a fill value of the column V, though
+## an assignment would convert it.  Datetime, duration, and calendarDuration
+## columns take their own class only, a categorical column also takes text.
+function TF = is_fill_class (x, v)
+  switch (class (v))
+    case {'datetime', 'duration', 'calendarDuration'}
+      TF = isa (x, class (v));
+    case 'categorical'
+      TF = ! isa (x, 'missing');
+    otherwise
+      TF = true;
+  endswitch
 endfunction
 
 ## For a column with logical missing mask M, return the source row index SI for

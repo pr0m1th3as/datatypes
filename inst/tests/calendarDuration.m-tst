@@ -2891,3 +2891,23 @@
 %! standardizeMissing (caldays (1), missing, 1)
 %!error<calendarDuration.standardizeMissing: INDICATOR must be a 'calendarDuration' array.> ...
 %! standardizeMissing (caldays (1), days (1))
+
+## fillmissing
+%!test
+%! D = [calmonths(1), NaN, NaN, caldays(7), calmonths(2)];
+%! [B, TF] = fillmissing (D, 'previous');
+%! assert_equal (B, [calmonths([1, 1, 1]), caldays(7), calmonths(2)]);
+%! assert_equal (TF, logical ([0, 1, 1, 0, 0]));
+%! assert_equal (fillmissing (D, 'constant', caldays (3)), ...
+%!               [calmonths(1), caldays([3, 3, 7]), calmonths(2)]);
+%! B = fillmissing (D, @(x, t, q) x(end), 3);
+%! assert_equal (B, [calmonths(1), caldays([7, 7, 7]), calmonths(2)]);
+%! B = fillmissing (D, 'next', 'SamplePoints', hours (1:5), ...
+%!                  'MaxGap', hours (2));
+%! assert_equal (ismissing (B), logical ([0, 1, 1, 0, 0]));
+%!error<calendarDuration.fillmissing: the 'linear' method is not supported for calendarDuration arrays.> ...
+%! fillmissing ([caldays(1), NaN], 'linear')
+%!error<calendarDuration.fillmissing: the fill value must be a 'calendarDuration' array.> ...
+%! fillmissing ([caldays(1), NaN], 'constant', 5)
+%!error<calendarDuration.fillmissing: 'SamplePoints' must be a numeric, datetime, or duration vector.> ...
+%! fillmissing ([1, NaN], 'linear', 'SamplePoints', caldays (1:2))

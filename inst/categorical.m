@@ -1538,6 +1538,57 @@ classdef categorical
     endfunction
 
     ## -*- texinfo -*-
+    ## @deftypefn  {categorical} {@var{B} =} fillmissing (@var{A}, @qcode{'constant'}, @var{val})
+    ## @deftypefnx {categorical} {@var{B} =} fillmissing (@var{A}, @var{method})
+    ## @deftypefnx {categorical} {@var{B} =} fillmissing (@var{A}, @var{fcn}, @var{window})
+    ## @deftypefnx {categorical} {@var{B} =} fillmissing (@dots{}, @var{dim})
+    ## @deftypefnx {categorical} {@var{B} =} fillmissing (@dots{}, @var{Name}, @var{Value})
+    ## @deftypefnx {categorical} {[@var{B}, @var{TF}] =} fillmissing (@dots{})
+    ##
+    ## Fill the undefined elements of a categorical array.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, 'constant', @var{val})} fills them
+    ## with @var{val}, a categorical array or text that names a category, either
+    ## a scalar or with one value for each vector along the operating dimension.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{method})} fills them from the
+    ## other elements of @var{A}, where @var{method} is @qcode{'previous'},
+    ## @qcode{'next'}, or @qcode{'nearest'}.  The moving-window methods of the
+    ## core function are not supported.
+    ##
+    ## @code{@var{B} = fillmissing (@var{A}, @var{fcn}, @var{window})} calls the
+    ## function handle @var{fcn} for each gap as
+    ## @code{@var{fcn} (@var{x}, @var{t}, @var{q})}, where @var{x} is a column
+    ## of the elements of @var{A} in the window around the gap, @var{t} their
+    ## sample points, and @var{q} the sample points of the gap.  It must return
+    ## a categorical array or text that names a category with one value or one
+    ## for each element of the gap.
+    ##
+    ## The operating dimension @var{dim}, the options @qcode{'EndValues'},
+    ## @qcode{'MaxGap'}, @qcode{'MissingLocations'}, and @qcode{'SamplePoints'},
+    ## and the logical array @var{TF} of the filled elements are those of the
+    ## core function @code{fillmissing}.  A constant for @qcode{'EndValues'} is
+    ## a categorical array or text that names a category.
+    ##
+    ## @qcode{'SamplePoints'} can be a datetime or duration array.  @var{window}
+    ## and @qcode{'MaxGap'} are then durations, and with datetime sample points
+    ## @qcode{'MaxGap'} can also be a calendarDuration scalar.
+    ##
+    ## Matlab compatibility: MATLAB does not accept a constant for
+    ## @qcode{'EndValues'} of a categorical array, nor a string array from
+    ## @var{fcn}.
+    ##
+    ## @seealso{fillmissing, categorical.ismissing,
+    ## categorical.standardizeMissing}
+    ## @end deftypefn
+    function [B, TF] = fillmissing (this, varargin)
+      [B, TF, errmsg] = __fillmissing__ (this, varargin{:});
+      if (! isempty (errmsg))
+        error ("categorical.fillmissing: %s", errmsg);
+      endif
+    endfunction
+
+    ## -*- texinfo -*-
     ## @deftypefn {categorical} {@var{TF} =} isordinal (@var{C})
     ##
     ## Test if categorical array is ordinal.
@@ -4906,7 +4957,17 @@ MP = lower (MP);
             elseif (isempty (val))
               error ("categorical.subsasgn: assignment value has no elements.");
             endif
-            val = categorical (val);
+            if (isordinal (this))
+              ## Text takes the order of this array, which is protected
+              val = strtrim (cellstr (val));
+              if (! all (ismember (val, this.cats) | cellfun (@isempty, val)))
+                error (strcat ("categorical.subsasgn: cannot assign new", ...
+                               " categories to protected categorical array."));
+              endif
+              val = categorical (val, this.cats, 'Ordinal', true);
+            else
+              val = categorical (val);
+            endif
           elseif (! isa (val, 'categorical'))
             error (strcat ("categorical.subsasgn: assignment value must", ...
                            " be a categorical array or text representing", ...

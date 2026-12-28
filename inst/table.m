@@ -3269,7 +3269,8 @@ classdef table < tabular
     ## every targeted variable, a vector with one element per targeted
     ## variable, or a cell array with one fill value per targeted variable.
     ## The fill value of each variable must be compatible with that variable's
-    ## data type.
+    ## data type.  A @code{datetime}, @code{duration}, or
+    ## @code{calendarDuration} variable takes a value of its own class only.
     ##
     ## @code{@var{tblB} = fillmissing (@var{tblA}, @var{method})} fills missing
     ## entries using the gap-filling method @var{method}, which can be one of:
