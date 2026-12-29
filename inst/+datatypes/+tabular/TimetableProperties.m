@@ -38,7 +38,7 @@ classdef TimetableProperties < datatypes.tabular.TabularProperties
     Events = []
   endproperties
 
-  methods (Access = {?timetable})
+  methods (Access = {?timetable, ?datatypes.tabular.TabularProperties})
 
     function this = TimetableProperties (s, cpTypes)
       if (nargin < 1)
